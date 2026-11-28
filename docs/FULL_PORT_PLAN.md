@@ -10257,3 +10257,18 @@ Hard of 2026-11-14.
   - map 5's arena judged;
   - map 6's 12.
   Then merge, and on to F12d.
+
+### F12c32 (2026-11-28): F12c31's fix checked on maps 2 and 5; map 6's erased cage traced (branch f12c32, not merged; bundle)
+- **Map 2 (V):** only pieces.asm writes PCQ on the three machines.
+  - The HB-F1XDJ is 209/209 and the FS-A1GT 206/206.
+  - The Expert is 190/205, against main's 205/205 on the same course. I: checkframe still reads the pieces' keys at
+    PCR, which now holds power-on RAM.
+- **Map 5 (V):** checkframe's BU_P is fixed (fdf58de) and the walk is exact. The arena has 51-53 dumps a machine
+  differing at one 32 x 32 box beside ED-209.
+- **Map 6's cage under a dome robot (V):**
+  - the robot's region refuses the cage's job, and the refusal erases the cage for 3 s;
+  - this is in the product's code too.
+- **Next, F12c33** (BRIEF_f12c33.md):
+  - the checker reads PCQ;
+  - the arena's box;
+  - map 6 in the arcade's order, the cage over the robots, as on map 7.
