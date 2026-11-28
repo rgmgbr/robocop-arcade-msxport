@@ -10123,3 +10123,15 @@ Hard of 2026-11-14.
   - The main thread suspects CG2 and CG3's homes (CB80h-CB9Bh): ramlint's --free gives a base no length.
 - **Next, F12c23** (BRIEF_f12c23.md): map 6's box first (write watches on the cage blocks and the box), then map 7's
   last boxes and the shot.
+
+### F12c23 (2026-11-27): map 6's box traced (no code change)
+- **The race (V):**
+  - the dome robots' draw list (FAR23) composes an item from the page's background;
+  - a cage job (FAR21) then draws lift 2's cage at the same place;
+  - the list's copy (FAR5) puts the stale background back over the cage.
+- **The RAM suspect is refused (V):** only the cage code writes CG2 and CG3.
+- It shows on map 6 under M7_ON 1 on the Expert (41 dumps). It is timing, so the product's round 8 can meet it too.
+- **Next, F12c24** (BRIEF_f12c24.md):
+  - the list and the cage jobs kept in order, on maps 6 and 7;
+  - map 6 exact with M7_ON 0 and 1 on three machines;
+  - map 7's climb counted again.
