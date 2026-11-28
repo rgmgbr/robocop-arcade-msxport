@@ -10294,3 +10294,15 @@ Hard of 2026-11-14.
   branch. Both come from the queue's drain; the producer is not named.
 - **Next, F12c35** (BRIEF_f12c35.md): both fixed at their source. Then map 7's last cages, the heads and the strips,
   then F12d.
+
+### F12c35 (2026-11-28): round 2's motorcycle ghost fixed (merged as a61ecc1; the product changes in bank 2Dh)
+- **Map 2 (V):** item D's pv_vdp parked the bike's step-50 band, and it ran after the slabs. Now there is no park under
+  bp_in. Exact on the Expert, the HB-F1XDJ and the FS-A1GT.
+- **Map 5's arena (V, traced):** b5_home's band (tick 872) predates a solid's new cells (ticks 875-878). Every bf1 copy
+  then restores the old cells, from d1008 to the run's end, on all three machines. "SX,SY 164,808" were item D's own
+  copies, not stale fills.
+- **The gate:** maps 1, 3, 4, 6 and 7 were not run with pv_vdp's change. F12d's gate covers them.
+- **Next, F12c36** (BRIEF_f12c36.md):
+  - map 5's band;
+  - map 7's heads, strips and last cages;
+  - map 7's other boxes.
