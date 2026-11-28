@@ -949,7 +949,10 @@ def main(argv: list[str]) -> int:
             for k in range(nl):
                 cx, cy = struct.unpack_from("<HH", rc, lf + 14 * k + 2)
                 px = cx - 271
-                inside = (cam + 16 <= px and px + 32 + 16 <= cam + 256 and vtop + 16 <= cy - 79 and cy + 16 < vtop + PLAY_H)
+                # (F12c27) any pixel of its box (x px to px + 31, lines y - 79 to y) in the view counts: the user sees a
+                # cage partly in view missing too. Before, only a cage wholly 16 px inside the view was flagged, which
+                # left out lift 4 standing 73 of its 80 lines in view without its cage on map 7's climb (F12c26)
+                inside = (px < cam + 256 and cam < px + 32 and vtop <= cy and cy - 79 < vtop + PLAY_H)
                 if inside and not others and k not in drawn_lifts:
                     mover_bad.append(f"CAGE NOT DRAWN (lift {k} at {cx},{cy}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
