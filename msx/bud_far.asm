@@ -1412,11 +1412,7 @@ bbp1:
         ld e,a
         ld a,0
         jr nc,bbp2
-        ld a,(st_map)           ; (FIX36b) map 7: no ball (msx/far27.asm dbm_pat: its patterns 41-44 are the up-high
-        cp 7                    ;   slot's there), so no flags; tested only for a ball on the plane, so that maps 1-4
-        ld a,0                  ;   keep their T-states and map 5 its own while no ball flies
-        jr z,bbp2
-        ld a,h
+        ld a,h                  ; (FIX39) map 7 too: its patterns 41-44 are time-shared with the up-high slot (bb_v7)
 bbp2:
         ld hl,DBM_SP
         add hl,bc
@@ -1436,6 +1432,7 @@ bb_xy:                          ; C = a ball (0-3), IX kept: CY when it flies on
         pop ix
         ret
 bbx:
+        ld b,c                  ; (FIX39) B: the entry, for map 7's lobs (bb_lob)
         ld a,c
         add a,a
         add a,bb_sl&255
@@ -1451,9 +1448,34 @@ bbx:
         pop ix                  ; IX -> its slot
         ld a,(ix+0)
         cp DBM_T
-        jr nz,bbx_no
+        jr nz,bbx_l7
         bit 7,(ix+11)           ; (the burst: the VDP's)
+        jr nz,bbx_l7
+        call bbx_pl
+        ret c
+bbx_l7:                         ; (FIX39) map 7: else the entry's lob ($25's type 7, the same arcade picture: tile $0612
+        ld a,(st_map)           ;   or $0613 at (x - 8, y - 8), as the bomb's), its pose by the tick count's bit 1
+        cp 7                    ;   (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's count of
+        jr nz,bbx_no            ;   the ticks, its phase the port's own); bombs and lobs never share map 7's view
+        call bb_lob             ;   ($25's fight: the robots' bombs 311 lines under it, gone at once)
         jr nz,bbx_no
+        call bbx_pl
+        ret nc
+        push af
+        ld a,h
+        and 081h                ; (its plane bit and EC; bit 6: a lob, for tools/checkframe.py)
+        or 040h
+        ld h,a
+        ld a,(RBM_AT+2*(SL_LEN-1)+2)    ; (msx/far23.asm RB_TK, M6_ON: RB_BLK RBM_AT, RB_N 2: +1 a tick on maps 5-7)
+        and 2
+        xor 2                   ; pose 1 ($0613) while the count's bit 1 is 0
+        add a,a
+        add a,a
+        or h
+        ld h,a
+        pop af
+        ret
+bbx_pl:                         ; IX -> a slot (eb_tab's layout): CY when its ball's box is on the sprite plane
         ld l,(ix+6)             ; its box's lines (y + BB_DY0, 16) on the plane: y + BB_DY0 + 8 - v_eby in 0 to
         ld h,(ix+7)             ; PLAY_H + 14, as msx/bullets.asm eb_place's y - v_eby for a sprite centred on y
         ld de,BB_DY0+8
@@ -1675,6 +1697,8 @@ bb_cols:                        ; (x_pjc, C = 1 tier 1, 5 tier 2) each ball of t
         ld a,(st_map)           ; EC on every line with its flags' bit 7), each placed by the split's row hook
         cp 5
         ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
+        cp 7
+        call z,bb_v7            ; (FIX39) map 7: the ball's patterns in this set (BB_V)
         ld b,0
 bbc1:
         ld hl,DBM_SP
@@ -1699,6 +1723,27 @@ bbc1:
         jr nc,bbc1a
         inc h
 bbc1a:
+        ld a,(st_map)           ; (FIX39) map 7, the set's patterns 41-44 the up-high slot's: the ball's rows
+        cp 7                    ;   transparent, its flags left out (tools/checkframe.py draws none)
+        jr nz,bbc1b
+        push hl
+        ld a,(up_set)
+        ld hl,BB_V
+        add a,l
+        ld l,a
+        ld a,(hl)
+        pop hl
+        or a
+        jr nz,bbc1b
+        push hl
+        ld hl,DBM_SP
+        ld a,l
+        add a,b
+        ld l,a
+        set 1,(hl)
+        pop hl
+        ld hl,bb_z
+bbc1b:
         ld d,2
 bbc2:
         push de
@@ -1736,6 +1781,103 @@ bb_sl:                          ; the bombs' slots, in msx/far27.asm dbm_sl's or
         dw DBM_S0,DBM_S1,DBM_S2,DBM_S3
 bb_col:                         ; the ball's colour rows (pose 0 A, B, pose 1 A, B)
         include "bomb5_col.inc"
+bb_z:                           ; (FIX39) a ball's two rows transparent
+        ds 32,0
+
+bb_lob:                         ; (FIX39, map 7) B = an entry (0-3): IX -> the B-th type-7 bullet without its spark in
+        ld ix,eb_tab            ; eb_tab's order ($25's lob), Z; NZ none. Its +13 made 0: it leaves the bullets' plane
+        ld c,EB_N               ; (their tiers, rows, colour rows and msx/pvdp.asm's D), eb_cnt one less
+bl1:
+        ld a,(ix+0)
+        cp 7
+        jr nz,bl2
+        ld a,(ix+12)
+        or a
+        jr nz,bl2
+        ld a,b
+        or a
+        jr z,bl3
+        dec b
+bl2:
+        ld de,EB_LEN
+        add ix,de
+        dec c
+        jr nz,bl1
+        or 1
+        ret
+bl3:
+        ld a,(ix+13)
+        ld (ix+13),0
+        rrca
+        jr nc,bl4
+        ld hl,eb_cnt
+        dec (hl)
+bl4:
+        xor a
+        ret
+
+bb_v7:                          ; (FIX39, map 7; bb_cols, after both slots' en_upload into the set up_set) BB_V + the set:
+        push bc                 ; (bb_cols' C, the tier, kept)
+        call bv0
+        pop bc
+        ret
+bv0:
+        ld a,(up_set)           ; 1 while its patterns BB_PAT-BB_PAT+3 are the ball's. The up-high slot drawn: its
+        ld e,a                  ; picture's entries decide (past BB_PAT - 1: 0, the ball gives way in this set; else the
+        ld d,0                  ; ball's, written again if they were not). Not drawn: the ball's written again, the
+        ld hl,BB_V              ; slot's key for the set cleared (en_upload sends its next picture whole)
+        add hl,de
+        ld a,(db_blk+DB_LEN+DR_NROWS)
+        or a
+        jr z,bv3
+        ld a,(db_blk+DB_LEN+DR_SLOT)
+        ld c,a
+        ld a,(db_blk+DB_LEN+DR_N)
+        add a,c
+        cp BB_PAT+1
+        jr c,bv2
+        ld (hl),0
+        ret
+bv2:
+        ld a,(hl)
+        or a
+        ret nz
+        ld (hl),1
+        jr bv4
+bv3:
+        ld a,(hl)
+        or a
+        ret nz
+        ld (hl),1
+        ld hl,db_blk+DB_LEN+DR_SETPIC
+        add hl,de
+        add hl,de
+        ld (hl),0FFh
+        inc hl
+        ld (hl),0FFh
+bv4:
+        ld a,(sh_8)
+        push af
+        ld a,BMB_BANK
+        call map8
+        ld hl,03000h+BB_PAT*32
+        ld a,e
+        or a
+        jr z,bv5
+        ld hl,02000h+BB_PAT*32
+bv5:
+        ld a,7
+        call vram_ati
+        ld hl,08000h
+        ld b,8
+bv6:
+        push bc
+        ld c,VDP_DATA
+        call outi16
+        pop bc
+        djnz bv6
+        pop af
+        jp map8
         endif
 
 pb_pat:                         ; (THUG5b) E = the set: each pair of his that cut_mask names (pb_give), its tail entry's

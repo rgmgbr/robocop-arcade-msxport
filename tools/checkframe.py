@@ -2135,8 +2135,16 @@ def main(argv: list[str]) -> int:
             if tier is not None and bool(fl & 4) != (tier == 2):
                 continue
             look = bz[f"b{(fl >> 3) & 1}"]
-            bx = sx16((memw(slots[k] + 3) + dx0 - lab["WORLD_X0"] - ram_w("spr_base")) & 0xFFFF)
-            by = memw(slots[k] + 6) - 256 + dy0 - 1
+            sl = slots[k]
+            if fl & 0x40:   # (FIX39) map 7: the entry's lob, the k-th type-7 bullet without its spark (bud_far.asm bb_lob)
+                eb0 = lab["eb_tab"]
+                lobs = [eb0 + 16 * i for i in range(6) if mem(eb0 + 16 * i) == 7 and mem(eb0 + 16 * i + 12) == 0]
+                if k >= len(lobs):
+                    snotes['bb'] = snotes.get('bb', '') + ", a lob's ball NOT graded (no lob)"
+                    continue
+                sl = lobs[k]
+            bx = sx16((memw(sl + 3) + dx0 - lab["WORLD_X0"] - ram_w("spr_base")) & 0xFFFF)
+            by = memw(sl + 6) - 256 + dy0 - 1
             if by & 255 == 216:
                 by -= 1
             for v in range(16):
