@@ -214,6 +214,10 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test139 SENT (2026-11-28 evening): the fixes for the user's test138 reports** (mapa 9's lift soft-lock and
+       cages, the shutter's sample, mapa 5's slabs, mapa 7's frozen thug, the last boss's missiles, the dome robots'
+       bombs and their silence off view, the missing VDP bullet). Next: the user's report, the lob's ball (their
+       choice), fault 2, the turbo R's extras.
      - **test138 SENT (2026-11-28): the speed stage's first test build** (docs/SPEED_PLAN.md; FULL_PORT_PLAN "The
        speed stage begins"): the SCC effects on the MSX2 and the MSX2+, the TIME by game ticks, up to 4 ticks a
        picture (map 1: 3). Expert mapas 8 / 9 / 1: 12.4 / 13.0 / 16.9 ticks a second (the arcade 28.7). Next: SPD7
