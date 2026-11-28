@@ -1023,7 +1023,7 @@ ffp2s:                          ; (M6b5) the records in no slot (waiting, gone) 
         inc e
         djnz ffp2s
         pop hl
-        jr ffp_rq
+        jp ffp_rq                ; (LZ1: jp, past ffc2's held look)
 ffp2l:
         ld (FF_SP),hl
         inc a
@@ -1087,6 +1087,27 @@ ffc1:
         jr ffc1
 ffc2:
         ld (FF_REC),hl
+        if M6_ON
+        ld a,(cpu_r8)           ; (LZ1) the ceiling laser's held look on the Z80 machines (robocop2's BEAM_ANIM=0): its
+        or a                    ; beam (frames 2-5) shows frame LA_HOLD, drawn as the beam turns on and kept till it
+        jr nz,ffc2t             ; turns off; its logic (FS_FR, the cycle, the touch) the arcade's. The turbo R's R800
+        ld a,(hl)               ; draws every frame, as before
+        cp 018h
+        jr nz,ffc2t
+        ld a,b
+        cp 2
+        jr c,ffc2t
+        ld b,LA_HOLD
+        pop hl                  ; (HL -> its FS_FR, DE -> its FF_SH)
+        pop de
+        ld a,(de)
+        cp b
+        jr z,ffc_n              ; the pages show it already: nothing to draw
+        push de
+        push hl
+        ld hl,(FF_REC)
+ffc2t:
+        endif
         ld de,FR_COL
         add hl,de
         ld e,(hl)               ; its column
@@ -1914,6 +1935,11 @@ fla1:
         ld c,(hl)
         ld b,1
         jr fla_set
+fla_mid:                        ; (LZ1) steps 2-12: on the Z80 machines the held look draws nothing new (ff_pic's
+        ld a,(cpu_r8)           ; compare shows frames 2-5 as LA_HOLD), so no compare is due; the R800's as before
+        or a
+        jr z,fla_wr
+        jr fla_set
 fla_b:
         ld c,a                  ; steps 1-12: frames 2 3 4 5, 2 ticks each
         dec a
@@ -1922,16 +1948,17 @@ fla_b:
         ld b,a
         dec c
         ld c,1
-        jr nz,fla_set
+        jr nz,fla_mid
         push bc                 ; (step 1: sound $27)
         ld a,027h
         call sfx
         pop bc
 fla_set:
-        ld (ix+FS_FR),b
-        ld (ix+FS_T),c
         ld hl,FF_DIRTY
         ld (hl),h
+fla_wr:
+        ld (ix+FS_FR),b
+        ld (ix+FS_T),c
 fla_box:
         call ff_xy              ; the hit box: the emitter's (0, -104, 8, 8)
         ld bc,-104
@@ -1995,6 +2022,9 @@ flb2:                           ; the beam's touch (frames 2-5): the spike's rul
         jp robo_loss
 la_wait:                        ; laser_times ($8F98) step 0 by variant 1-3 (the step's +$1C: its ticks less 1)
         db 60,90,30
+LA_HOLD:   equ 2                ; (LZ1) the beam's frame held on the Z80 machines (ff_pic's ffc2): frame 2 is the nearest
+                                ; of the four to the arcade's look over the lit period (mean dE76 33.3 against the
+                                ; arcade's frames 2-5, frames 5 / 4 / 3 37.0 / 39.4 / 40.7; build/archive/m2/pace/lz1.md)
         endif
 ; --- hits
 ff_box:                         ; HL = x, DE = y, B, C = half w, h: bx_b

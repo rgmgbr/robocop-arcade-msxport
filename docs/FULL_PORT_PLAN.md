@@ -10721,10 +10721,23 @@ Hard of 2026-11-14.
   - The dome robots: 4 in view heard, 37-38 off view silent.
   - Pace about test138's (mapa 9 -2 %).
   - Report: build/archive/m2/tb/tb139.md.
+- **The lob's look: C** (two sprites, a red ring and a light core), decided by the main thread from the user's rules
+  after "Nao entendi o que eu tenho que decidir". It also covers the dome robots' bomb ball.
+- **FIX39 (not merged, b524ce9):** map 7's ball in look C, patterns 41-44 time-shared with the up-high slot (the ball
+  gives way, transparent, in 72-80 climb ticks). Lob and bombs drawn. 24 inexact pictures untraced. FIX39b continues.
+- **The user's test139 reports, with replays** (build/user_replays, C-BIOS_MSX2+_BR, test139's cheat ROM):
+  - escadas.omr: map 3's flight still spoiled by the slabs, at the map's end (FIX40);
+  - robosprite.omr: map 7's dome robot fires "a white item" near the boss, not the red ball (FIX39b: I, the ball placed
+    with patterns 41-44 holding the up-high slot's picture).
+- **LZ1 (V; merged 41f40e6), the user's idea (robocop2's BEAM_ANIM=0):** the ceiling lasers' frame steps cost 10.3 /
+  15.3 ms a tick on mapas 8 / 9 (Expert), 24 / 38 % of the fighters' stream. On the Z80 machines a laser holds frame 2
+  (the nearest to the arcade's look) while lit; the turbo R animates as before.
+  - Ticks a second: Expert 12.54 -> 14.40 and 12.72 -> 15.79; HB-F1XDJ 13.42 -> 15.49 and 13.37 -> 15.86.
+  - Every picture exact; r9 to the ending. The FS-A1GT and map 5 part at known VDP gates (two tests' timing).
+  - Report: build/archive/m2/pace/lz1.md.
 - **Next:**
-  - the user's test139 report;
-  - the user's choice on the lob (B, C or the streak). Then the ball on map 7 for the lob and the bombs (the same
-    picture; no pattern free there: share or draw by the VDP);
+  - FIX39b and FIX40, running;
+  - then TB140;
   - fault 2 (map 1's ED-209 over the window gunman) and the HB-F1XDJ's cage at the view's top edge;
   - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);
-  - the MSX2's speed: the free cuts are spent; P1 or caps are the user's choices.
+  - more of the MSX2's speed: other animations held as the lasers (robocop2's way)?
