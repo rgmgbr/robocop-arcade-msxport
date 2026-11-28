@@ -17,3 +17,12 @@
 # (F12a5) FF_RAM is main's again on maps 5-6 (MAPRAM+128; map 7's pairs at FF_MP7, CB80h): F12a3's map 5 rules
 # (VF_DL-84..VF_DL+18, CL_P) are gone. m7's FF_BASE (the map's pairs, a word) lies after FF_LOX, where main keeps nothing
 @CL_P+1..CL_P+2
+# (F12d1) M7_ON 1 keeps map 7's cage blocks CG2-CG4 at CB80h-CBA9h (msx/ram.inc); main's CG2 is LF_RAM+84 (C154h, lift
+# slot 6). By name, trram paired main's C154h-C161h with m7's CB80h-CB8Dh, where maps 2 and 5 keep bytes of their own
+# (FFh FFh at CB84h at the first tick, then the same values on the same ticks in both builds: the traces of e_r2/e_n2,
+# x_r2/x_n2, e_r5/e_n5, x_r5/x_n5). F12d1's first verdict failed those four at tick 1 on CG2+4, CG2+5 (A 0, B 255).
+# No cage runs on maps 2-5: main's CG2 block is compared by address with m7's same bytes (lift slot 6's in both).
+=@CG2..CG2+13?st_map=2
+=@CG2..CG2+13?st_map=3
+=@CG2..CG2+13?st_map=4
+=@CG2..CG2+13?st_map=5
