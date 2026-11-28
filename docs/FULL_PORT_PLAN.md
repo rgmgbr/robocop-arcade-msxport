@@ -10508,3 +10508,22 @@ Hard of 2026-11-14.
 - **Next:**
   - SPD2, running (BRIEF_spd2.md): F1 and G1;
   - the user's choices on S1, C1, CAD1 and CAD2.
+
+### SPD2 (2026-11-28): F1, the fighters' change list (merged as 0513c40; FAR28 only)
+- **ms a tick (V):**
+
+  | machine | map | before | after |
+  |---|---|---|---|
+  | the Expert | mapa 8 | 104.0 | 98.2 |
+  | the Expert | mapa 9 | 99.8 | 94.9 |
+  | the Expert | map 5 | 79.0 | 77.5 |
+  | the HB-F1XDJ | mapa 8 | | -5.5 |
+  | the FS-A1GT | mapa 9 | | -2.3 |
+
+- **The gate (V):** 82/82 pictures exact, with the same tick counts and places. The same logic up to the known VDP
+  gates.
+- m6check and m7check were not run: their references predate TM1's TIME. The next integration gate renews them.
+- G1 was not built.
+- **Next, running in parallel:**
+  - SPD3 (M1, B1, SP1);
+  - SPD4 (G1, V1).
