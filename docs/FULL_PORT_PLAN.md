@@ -10223,3 +10223,22 @@ Hard of 2026-11-14.
   - the writer named;
   - CG4's home proven free by a whole-climb write watch on three machines, and CG2 and CG3 the same;
   - ramlint taught.
+
+### F12c30 (2026-11-28): CG4's home proven; F12c29 had judged the wrong ROM (merged with F12c27-F12c29, dormant, as 82c9f52)
+- **F12c29's runs loaded F12c22's ROM, which has no CG4.** Its "CG4 overwritten" and its 60-79 missing cages were
+  verdicts on the wrong code. AGENT_RULES now says: log and check each run's ROM SHA-256.
+- **CB9Ch's other writers (V):** FAR2 ml_one (map 1 only) and FAR29 x_rs_clr (restart). On maps 6-7, only cagevdp
+  writes CG2-CG4, on all three machines.
+- **Map 7's climb (V):**
+  - missing cages 1/2/1 (main 29/33/32);
+  - exact 163/188, 184/204, 176/183;
+  - ticks a second 1.0-2.7 % under main's.
+- **Map 6 (V):**
+  - M7_ON 0: exact on three machines;
+  - M7_ON 1: the FS-A1GT has 12 dumps without a cage block, from F12c29's code.
+- **ramlint** knows the pieces' block (PCR, 140 bytes) and lists map 5's PCR-DL overlap for review. That may be in the
+  product.
+- **Next, F12c31** (BRIEF_f12c31.md):
+  - map 5's pieces against its robots' list first;
+  - then map 6's 12 on the FS-A1GT;
+  - then map 7's last cages.
