@@ -1211,6 +1211,8 @@ DBM_S3:    equ VF_DL+4*VF_DN+1
 ; DBM_S0 and DBM_S1, which their DBM_LEN bytes leave free
 DBM_SP:    equ DBM_S0+12
 DBM_SY:    equ DBM_S1+12
-        if (DBM_S1+DBM_LEN > bcnt) | (DBM_S2+DBM_LEN > tc_slot+384) | (DBM_S3+DBM_LEN > BITREV)
+BB_V:      equ DBM_S3+DBM_LEN  ; (FIX39) map 7: 2 bytes, a set each: 1 while its sprite patterns BB_PAT-BB_PAT+3 are the
+                               ;   ball's (msx/bud_far.asm bb_v7), CBFEh-CBFFh, before BITREV
+        if (DBM_S1+DBM_LEN > bcnt) | (DBM_S2+DBM_LEN > tc_slot+384) | (DBM_S3+DBM_LEN+2 > BITREV)
         error "msx/ram.inc: the bombs' slots meet bcnt, B5J or BITREV"
         endif

@@ -8,8 +8,8 @@ map, the energy never runs out. The gate, in each log:
   - in a game (a map 1-7 two seconds after it came, the clock running, not the attract's demo): the
     energy always ENERGY (the label), the lives always 3, never the dying state (6);
   - hits were taken (r_hurt seen) and the clock reached 0:00 and stayed there with no death;
-  - each F5 press ends the map at once (flow set, or the title, within 0.6 s; the bonus round, map 255: its
-    map gone, F6);
+  - each F5 press ends the map at once (flow set, the next round set (FIX39c), or the title, within 0.6 s; the
+    bonus round, map 255: its map gone, F6);
   - the F5 held through the shutter skips one map only, ck_arm 0 until it is let go;
   - the chain went to its end (the note "map 1 in play again") through the maps --maps says were in
     play (by default the build's maps 1, 2, 4, 3 and 5, and map 6 (M6a2: round 8) in a build with it, M6_ON=1 (M6a5:
@@ -90,7 +90,11 @@ def check(path: str, energy: int, maps: list, bonus: list = BONUS) -> tuple:
     for t in f5:
         after = [r for r in rows if t <= r["t"] <= t + 0.6]
         m0 = ([r["map"] for r in rows if r["t"] < t] or [0])[-1]
-        if not any(r["flow"] == 1 or r["map"] == 0 or (m0 == 255 and r["map"] != 255) for r in after):
+        r0 = ([r["round"] for r in rows if r["t"] < t] or [0])[-1]
+        # (FIX39c) or the next round set (msx/far2.asm fg_next): on the last map the ending (round 10, map 255) may come
+        # within one 0.25 s sample of F5, flow 1 never sampled (fix39's e_ch: F5 at 128.30 s, round 10 at 128.50 s)
+        if not any(r["flow"] == 1 or r["map"] == 0 or (m0 == 255 and r["map"] != 255) or (m0 != 255 and r["round"] != r0)
+                   for r in after):
             faults.append("%.2f: F5 pressed, the map did not end within 0.6 s" % t)
     for t, u in zip(f5, up):
         if u - t > 1.0:                         # the held F5: to 7 s after its release, or the next press
