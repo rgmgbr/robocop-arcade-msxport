@@ -833,7 +833,7 @@ def main() -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "sccfx.bin").write_bytes(blob)
     lines = [f"; tools/msxsccfx.py: the effects as SCC voices ({len(fxs)} rows, {len(table)} waveforms)",
-             f"SCCFX_BYTES equ {len(blob)}", f"SCCFX_WAVES equ {len(table)}"]
+             f"SCCFX_BYTES: equ {len(blob)}", f"SCCFX_WAVES: equ {len(table)}"]
     ms = sc = None
     if a.previews:
         ms, sc = load_models(a.models)
