@@ -213,6 +213,8 @@ for one meter reading a day to recalibrate.
        the flip (latent since before test134); the slabs' job now runs before the flip. The gate's speed, holds and
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
+     - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).** Next: the known faults in its
+       notes (the grenade cage, wall spots, the 9-sprite line), then the MSX2 speed stage.
      - **Round 9 (mapa 9, our map 7), 2026-11-27:** F12a-F12c8 are merged dormant behind M7_ON: the climb (dome
        robots cap 1), $25/$26 to his death, $27 in option C's colours, the top floor's scenery past the lock.
        - **F12c9 and R7 are merged (4ad46e6).**
