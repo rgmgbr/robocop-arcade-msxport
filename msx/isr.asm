@@ -292,6 +292,9 @@ jp_hl:
         jp (hl)
 
 sfx:                            ; A = an arcade sound command (msx/sound.asm's sfx_tab): queued for the
+        if LAB == 61            ; (lab 61, never shipped: SPD1's bound, no effect queued: the PCM's cost)
+        ret
+        endif
         push af                 ; VBL (a full ring drops it); all registers kept
         push bc
         push hl
