@@ -59,7 +59,7 @@ set ::GT_NEED {
         set_comp spr_base SDR_PC r_comp PC_POOL PAL_RAM
         cad_set mn_pic tk_left tk_x d_base cam_step
         FL_CLEAR ST_CARRY SL_LEN SL_TABN FO_N EB_LEN EB_N AN_NB CJ_END
-        tick tk_go vh_applied anu5 iv_shpal
+        tick tk_go vh_applied anu5 iv_shpal wait_tick picture
         b_on b_hp sfx ex_spawn cam_blk
         vbl_count st_map st_round st_carry front_mode flow cam_x cam_y rx ry cur_r23 d_page cur_b ED_PH sh_8 sh_a
         b_state fo_busy cj_row cmd_left cmd_redo an_phase an_hi joy r_state sp_idx
