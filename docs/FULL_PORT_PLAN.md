@@ -10689,9 +10689,23 @@ Hard of 2026-11-14.
   (FAR4 +2 B, about 0.1 %). r8 exact: Expert 670/670 (main 666/670), HB-F1XDJ 838/838.
   - Fault 2 traced: ED-209's union copies restore stale background over a window gunman's rectangle (map 1).
   - r9 shows 6 + 6 pictures of the cage classes (main's Expert course: 0; I: timing).
+- **FIX35b (V; merged e4e83fb):** map 7's missiles end by his shots, his punch or their touch, with their real boxes
+  ($D20E by direction), 200 points, the explosion at (x, y + 24), sound $25, and his loss of 10 (flash, no knock-back),
+  as the arcade's. ed25sim (extended with hits) is exact against the port in 4 fights to the ending. Gate: same logic
+  5/5, 197/197 pictures. Open: on the FS-A1GT, two frames of a shot-down missile's explosion are green and red.
+  - The lob's ball: the arcade's is red with a light core. A one-sprite conversion gives an orange-brown band:
+    build/fix35b/previews/lob_ball_preview.png. A two-sprite option is coming.
+- **FIX36b (V; merged fb1abd7):**
+  - the bombs' check is timing-neutral (`ret c`);
+  - map 7's bombs fly, burst and are freed (the replay's snapshots);
+  - the ball is drawn on map 6;
+  - **off-view dome robots make no sound, the user's decision** (dbm_new's $14 tested against the sprite plane's view;
+    maps 5-7). A difference from the arcade, for the notes.
+  - The ball is not on map 7: patterns 41-44 belong to the up-high slot there.
+  - Accepted: Expert map 7 t88 FF_REC, a VDP-gate field moved by map 7's new bomb work.
 - **Next:**
-  - FIX35b, running: $25's missiles' touch, hits and explosion; the lob's ball as a preview;
-  - FIX36b, running (BRIEF_fix36b.md): a timing-neutral check, the replay to the boss, the bombs' ball on maps 6-7;
+  - FIX35c, running (BRIEF_fix35c.md + the bombs' ball on map 7): the turbo R's explosion colours; the lob's two-layer
+    preview; free sprite patterns on map 7;
   - FIX38, running (BRIEF_fix38.md): mapa 9's cage classes, then fault 2's overlap rule;
   - then TB139, with the turbo R's g_m1 dump moment in the gate;
   - then the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights.
