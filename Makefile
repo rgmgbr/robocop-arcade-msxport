@@ -263,6 +263,9 @@ M6MAP = $(if $(filter 1,$(M6_ON)),6)
 # round 9. M7_ON=0 leaves it out of the ROM: the ending follows round 8, as on main before F12d1 (90e69bb), byte for
 # byte.
 M7_ON ?= 1
+# (SND1) SCCFX_ON=1: the in-game effects as SCC voices with PSG noise on the MSX2 and the MSX2+ (blob SCX,
+# tools/msxsccfx.py; msx/sound.asm syn_try): a lab build until the user approves the previews
+SCCFX_ON ?= 0
 M7MAP = $(if $(filter 1,$(M6_ON)),$(if $(filter 1,$(M7_ON)),7))
 MAPS ?= 5 2 3 4 $(M6MAP) $(M7MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
@@ -358,7 +361,7 @@ ending: images
 # leftovers, msx/far24.asm) (tools/mkrom.py: the banks past the sound's bank 3Fh)
 # (F12b1) With M7_ON 1 (map 7): the blobs ED7 ($25's cells, tools/msxed25.py) and M26 ($26's sprites, tools/msxmiss26.py),
 # and their conversions run before the ROM step; map 7's boss bank is FAR22 (tools/mkrom.py boss_bank).
-rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending $(if $(M7MAP),ed25 missile26)
+rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx front film msxbonus talk mapinfo ending $(if $(M7MAP),ed25 missile26) $(if $(filter 1,$(SCCFX_ON)),sccfx)
 	@mkdir -p $(BUILD)/rom
 	$(PYTHON) -I tools/zxpics.py field $(BUILD)/conv/field.bin 96 $(BUILD)/conv/field_z.bin
 	$(if $(M27MAPS),$(PYTHON) -I tools/zxpics.py field $(M27)/field.bin 96 $(M27)/field_z.bin)
@@ -382,7 +385,7 @@ rom: msxlevel sprites enemies hud field ed209 boom gren bike mark music sfx fron
 		--blobhi BPP=$(BUILD)/conv/bpp_z.bin --blobhi BPD=$(BUILD)/conv/bp_data.bin \
 		--blobhi FILM1=$(BUILD)/conv/film1.bin --blobhi FILM2=$(BUILD)/conv/film2.bin \
 		--blobhi MUS=$(BUILD)/conv/music.bin $(if $(EN2MAPS),--blobhi EN2=$(EN2BLOB) --en2 $(EN2MAPS)) $(if $(M7MAP),--en2last --blobhi SM7=$(BUILD)/conv/sfx_m7.bin) \
-		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin \
+		$(if $(M27MAPS),$(M27BLOBS)) --blobhi RTX=$(BUILD)/conv/rounds.bin --blobhi BON=$(BUILD)/conv/bonus/bonus_z.bin --blobhi END=$(BUILD)/conv/ending/ending_z.bin $(if $(filter 1,$(SCCFX_ON)),--blobhi SCX=$(BUILD)/conv/sccfx.bin) \
 		$(if $(M27MAPS),--blobhi BS5=$(M27)/boss5.bin) $(if $(M6MAP),--blobhi B6A=$(M27)/boss6a.bin --blobhi B6C=$(M27)/boss6c.bin) \
 		$(if $(M7MAP),--blobhi ED7=$(BUILD)/conv/ed25.bin --blobhi M26=$(BUILD)/conv/miss26.bin --blobhi KD27=$(M27)/kid.bin) \
 		$(foreach m,$(MAPS),--map $(m)=$(if $(filter $(m),$(subst $(comma), ,$(M27MAPS))),$(M27),$(BUILD)/conv)/stage$(m))
@@ -452,6 +455,14 @@ $(BUILD)/mame/sfx/sound.txt: tools/mamesound.lua
 		-wavwrite sound.wav -seconds_to_run 3600 -autoboot_script "$(CURDIR)/tools/mamesound.lua" robocop > run.log 2>&1
 sfx: $(BUILD)/mame/sfx/sound.txt
 	$(VPYTHON) -I tools/msxsfx.py build $(BUILD)/mame/sfx $(BUILD)/conv
+
+# The in-game effects as SCC voices with PSG noise for the MSX2 and the MSX2+ (tools/msxsccfx.py, step SND1, the
+# speed plan's S1): build/conv/sccfx.bin, sccfx.inc and sccfx.txt (the checks). PREVIEWS=dir also renders, on
+# robocop2's SCC and PSG models (../robocop2/tools), each effect beside the arcade's and a listening sheet.
+# Not in the ROM until the user approves the previews.
+.PHONY: sccfx
+sccfx: $(BUILD)/mame/sfx/sound.txt
+	$(VPYTHON) -I tools/msxsccfx.py $(BUILD)/mame/sfx $(BUILD)/conv $(if $(PREVIEWS),--previews $(PREVIEWS))
 
 # Map 4's arrest dialogue (tools/msxtalk.py, F7h4): talk.inc, the two lines of talk4 at the arcade's row and
 # columns and their glyphs (the arcade's font in map 4's palette entries); msx/far12.asm types them
