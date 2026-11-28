@@ -10557,3 +10557,20 @@ Hard of 2026-11-14.
   - SND1 (BRIEF_snd1.md): the arcade's effects as data, the converter and the previews;
   - SPD5 and SPD6: the routine rewrites.
 - C1 and CAD1/CAD2 come next, as the lanes free up.
+
+### SPD6 merged (2026-11-28, 2b66bfa); CAD12 running
+- **SPD6 (V):**
+  - the bullets' move rewritten with HL and DE: 422 → 290 T;
+  - scan_bands counts a band's rows from B.
+  - The Expert's ms a tick, maps 6/7/4/3/1: 94.9/90.6/46.7/68.8/71.3 → 94.4/90.5/46.5/68.9/70.8.
+  - The top routines on map 1, the OUTI chains and the slot swaps, are at their floors. en_rows and en_upload have no
+    fixed-code room.
+- **The user wants all four choices applied, to test** ("Vamos aplicar tudo. Eu quero testar").
+- **CAD12 is running** (BRIEF_cad12.md):
+  - CAD1, map 1 up to 3;
+  - CAD2, up to 4 elsewhere, with P7's hazards made safe.
+- **Then:**
+  - C1, the caps;
+  - the integration gate with new references;
+  - test138;
+  - S1 (SND1) in test139, after the previews.
