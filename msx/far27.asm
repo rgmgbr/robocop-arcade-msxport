@@ -1,5 +1,5 @@
 ; msx/far27.asm: the twenty-seventh far bank (FAR27_BANK: tools/mkrom.py's twenty-seventh --far; BM1, 2026-11-24),
-; mapped at A000h while its code runs: the dome robots' bomb ($1C's, maps 5-7). Lab builds only for now: the Makefile
+; mapped at A000h while its code runs: the dome robots' bomb ($1C's, maps 5-7; map 7's ticks and clears since FIX36). Lab builds only for now: the Makefile
 ; adds this bank when RBV is 1 (FAR23 had no room left for it), so RBV 0 builds are unchanged. Reached through
 ; msx/isr.asm fx_far from msx/far23.asm o1c_open (robot_bomb) msx/bullets.asm eb_update (the ticks),
 ; msx/boss5.asm and msx/sprinit_far.asm (the clears). Nothing here
@@ -89,12 +89,18 @@ dbm_n5:
 
 dbm_upd:                        ; (msx/bullets.asm eb_update, after its bullets) every live bomb's tick, in dbm_sl's
         ld a,(st_map)           ; order; map 5 only: elsewhere the slots' bytes are another map's
+        if M7_ON
+        sub 5                   ; (FIX36) maps 5-7: map 7's dome robots fire them too. Test138's mapa 9 (the user's
+        cp 3                    ;   replay) took a slot at each opening and never ticked it: no bomb flew, burst or
+        ret nc                  ;   was freed (bomb_tick's out-of-view test: dbm_out), the four slots stuck at DBM_T
+        else
         cp 5
         if M6_ON
         jr z,$+5                ; (M6b2b: map 6 too)
         cp 6
         endif
         ret nz
+        endif
         ld hl,dbm_sl
         ld b,DBM_N
 dbm_u1:
@@ -139,12 +145,18 @@ dbm_u2:
 
 dbm_clr:                        ; (proj_clear $2940: msx/boss5.asm; the set-up's "no bullets": msx/sprinit_far.asm)
         ld a,(st_map)           ; every bomb gone; map 5 only (elsewhere the slots' bytes are another map's)
+        if M7_ON
+        sub 5                   ; (FIX36) maps 5-7: map 7's set-up and $25's kill (msx/ed25.asm, proj_clear) too
+        cp 3
+        ret nc
+        else
         cp 5
         if M6_ON
         jr z,$+5                ; (M6b2b: map 6 too)
         cp 6
         endif
         ret nz
+        endif
         ld hl,dbm_sl
         ld b,DBM_N
 dbm_c1:
