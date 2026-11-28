@@ -10608,7 +10608,25 @@ Hard of 2026-11-14.
   - measured with SCCFX_ON=1 on the Expert: maps 6/7/1 -9.8/-8.5/-4.9 ms a tick;
   - the previews went to the user: build/msx/ROBOCOP_ARCADE_scc_effects_preview.m4a and its LISTENING.txt. The
     farthest from the arcade: $3F, $30, $06 and $19.
+- **C1 (V; merged 95d6037):** mapa 8's cage at the view's top edge fixed (map 7's turn rules and ring rows now hold on
+  map 6); the caps' targets measured small in the slowest 10 s (cages 3.0 / 7.5, the robots' list 1.1, explosions 0.2 ms
+  a tick on maps 6 / 7), so only the free skip of the animated scenery's scan was built. Report:
+  build/archive/m2/pace/c1.md.
+- **TB138 (V; merged 1b84605): test138 SENT (2026-11-28).** SCCFX_ON=1 by default (1fd3379); prod 800a3ae3, cheat
+  92370c3f.
+  - S1 by run: SCC voices on the Expert, the HB-F1XDJ and the C-BIOS MSX2 at 50 Hz; every effect PCM on the FS-A1GT.
+    The effects are 1-3 dB louder against the music than the PCM (from the chips' writes).
+  - Gate against ref_int18: 18 PASS, 4 FAIL, all map 1's time-scripted m1 runs (the faster game). ref_int19 (6c5d77f):
+    21 PASS, 1 FAIL, the turbo R's g_m1_069.1: its course parts at 40 s and the dump's moment is no longer in play (a
+    harness change, due).
+  - Normal play on the product: mapa 9 to the ending 998/1010 (Expert), 1029/1032 (HB); mapa 8's climb and fight
+    577/579, 810/810; sprlines PASS; the TIME a second every 29 ticks.
+  - The main thread's look at the three untraced dumps (r9e d0656, r8e d2816, d4560): in each, a VDP-drawn enemy bullet
+    that pv_slot holds as drawn is missing from the picture shown (CHECKFRAME_NOPV makes d4560 exact). V9938 only. Next
+    to trace, after SPD7 (it works in msx/pvdp.asm).
+  - Pace, Expert ticks a second: mapas 8 / 9 / 1 from 9.6 / 10.0 / 13.9 to 12.4 / 13.0 / 16.9 (HB-F1XDJ 13.4 / 13.7 /
+    19.7). Mapa 8's big robots' fight about 6 (Expert), 8 (HB).
+  - Report: build/archive/m2/tb/tb138.md.
 - **Next:**
-  - C1, running;
-  - then TB138: SCCFX_ON=1 on the Z80 machines if the user agrees, the integration gate with new references,
-    normal play over the changed maps, the notes, and test138.
+  - SPD7, running (BRIEF_spd7.md): free cuts in mapas 8 and 9's slowest stretches, the shots drawn by the VDP first;
+  - then the missing VDP bullet (above), the turbo R's g_m1 dump moment, and the user's test138 report.

@@ -263,9 +263,10 @@ M6MAP = $(if $(filter 1,$(M6_ON)),6)
 # round 9. M7_ON=0 leaves it out of the ROM: the ending follows round 8, as on main before F12d1 (90e69bb), byte for
 # byte.
 M7_ON ?= 1
-# (SND1) SCCFX_ON=1: the in-game effects as SCC voices with PSG noise on the MSX2 and the MSX2+ (blob SCX,
-# tools/msxsccfx.py; msx/sound.asm syn_try): a lab build until the user approves the previews
-SCCFX_ON ?= 0
+# (SND1; TB138, 2026-11-28) SCCFX_ON=1 by default since test138: the in-game effects as SCC voices with PSG noise
+# on the MSX2 and the MSX2+ (blob SCX, tools/msxsccfx.py; msx/sound.asm syn_try). The turbo R's R800 keeps the PCM, as
+# do the voices, the attract's effects and the jingle. SCCFX_ON=0 builds the PCM-only game of main before TB138.
+SCCFX_ON ?= 1
 M7MAP = $(if $(filter 1,$(M6_ON)),$(if $(filter 1,$(M7_ON)),7))
 MAPS ?= 5 2 3 4 $(M6MAP) $(M7MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
