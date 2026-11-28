@@ -10306,3 +10306,12 @@ Hard of 2026-11-14.
   - map 5's band;
   - map 7's heads, strips and last cages;
   - map 7's other boxes.
+
+### F12c36 (2026-11-28): round 7's arena band fixed (merged as 74f4f3e; the product changes in banks 2Fh and 3Ch)
+- **Map 5 (V):** solids.asm sdf_cmd now calls FAR19's x_sdb19, which copies each solid cell drawn after b5_home into
+  the band.
+  - The walk and the arena are exact: 116/117, 116/117 and 117/118, against main's 64/117.
+  - One dump a machine is left (d0896): a solid's animation step drawn after the dump.
+- **Map 7 (V):** not reached. The climb is 170/199, 178/199 and 170/183, with missing cages 1/0/2.
+- **Next, F12c37** (BRIEF_f12c37.md): map 7's climb only. Sort the faults into kinds, then fix them: the heads, the
+  strips, the cages and the boxes.
