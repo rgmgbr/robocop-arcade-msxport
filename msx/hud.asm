@@ -12,24 +12,23 @@
 time_init:                      ; the stage's time ($231E: stage 1's 3:00), running: at the game's start
         call t_second           ; and each new life (player_restart $3D78; its sound $30, $26E6: msx/far2.asm
                                 ; plays it with the shutter's opening, robocop.asm at a new life)
-        ld (t_sub),a            ; (first: the VBL's clock then takes no second off before the rest is set,
-        ld a,(st_time)          ; so the interrupts stay on: F4b-1) (the map's: $2348)
+        ld (t_sub),a            ; (the map's: $2348)
+        ld a,(st_time)
         ld (t_min),a
         xor a
         ld (t_sec),a
         inc a
         ld (t_run),a
         ret
-t_second:                       ; A = the VBLs of a second: the arcade's is 58 frames at 57.44 Hz (1.01 s),
-        ld a,(RG9SAV)           ; here 61 at 60 Hz, 50 at 50 Hz
-        and 2
-        ld a,61
-        ret z
-        ld a,50
-        ret
+t_second:                       ; A = the logic ticks of a second (TM1, 2026-11-28): the arcade's $14FA takes a second
+        ld a,29                 ; each 58 frames (57.44 Hz), and its logic steps every 2 frames: 29 ticks. Counted in the
+        ret                     ; tick, so a machine's slower pace costs the player no time (the user: "o TIME tambem
+                                ; corre mais rapido do que o tick do proprio jogo ... para o jogo nao ficar injusto")
 
-hud_clock:                      ; the VBL's (the arcade's $14FA, its VBL's): a second off the time each
-        ld a,(t_run)            ; t_second VBLs, down to 0:00 (RoboCop's state 0 then dies, r_jumpcheck)
+hud_clock:                      ; each logic tick's (TM1: msx/frame.asm tk_go; it ran in the VBL before, as the arcade's
+        ld a,(t_run)            ; $14FA, which counts every frame, even one the game skips: irq6_vbl calls it outside
+                                ; its frame-ready test): a second off the time each t_second ticks, down to 0:00
+                                ; (RoboCop's state 0 then dies, r_jumpcheck); held ticks (msx/frame.asm tick) count none
         or a
         ret z
         ld hl,t_sub
@@ -72,8 +71,8 @@ hud_update:                     ; this tick's strip: the values read; when one c
         endif
         ld a,(r_energy)
         ld (hn_blk),a
-        ld hl,(t_min)           ; the minutes and the seconds in one read (the VBL's clock changes them
-        ld (hn_blk+h_tmin-h_e),hl   ; together; no interrupts off: F4b-1, h_tsec after h_tmin)
+        ld hl,(t_min)           ; the minutes and the seconds in one read (TM1: the tick's clock changes them,
+        ld (hn_blk+h_tmin-h_e),hl   ; msx/frame.asm tk_go; h_tsec after h_tmin)
         if t_sec-t_min-1
         error "msx/hud.asm: hud_update reads t_min and t_sec as a word"
         endif

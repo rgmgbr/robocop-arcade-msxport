@@ -141,8 +141,7 @@ vh_applied:                     ; (the checks' breakpoint: a tick's display is n
         xor a
         ld (show_pending),a
         ld (flip_wait),a
-iv_clock:
-        call hud_clock
+iv_clock:                       ; (TM1: the TIME counts logic ticks now: msx/frame.asm tk_go, msx/hud.asm hud_clock)
         pop de
 snd_isr:                        ; the music (msx/sound.asm in bank SND_BANK at 8000h, the SCC's
         ld hl,(sh_8)            ; registers at 9800h with it), then the main program's banks back.
