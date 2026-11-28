@@ -1027,6 +1027,12 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
         ret
 
 ; --- (RD2) the list (rd1.md 8 step 1): built at the robots' tick's end, a command a call at the pump and feed_step
+        if (DL_END-DL)-(DL_END-DL)/3*3
+        error "msx/rbjob.inc: DL's bytes are not a multiple of 3 (dl_build's clear, SPD8)"
+        endif
+        if ((DL&255)+(DL_END-DL)-1)/256
+        error "msx/rbjob.inc: DL crosses a 256-byte page (dl_build's clear adds to L only, SPD8)"
+        endif
 dl_build:                       ; each robot whose picture wanted differs from the one drawn, or whose drawn picture lacks
         ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
@@ -1035,15 +1041,41 @@ dl_build:                       ; each robot whose picture wanted differs from t
                                 ;   rule kept the robots up to 71 ticks late): the row job is served before its commands
                                 ;   (x_rb_step's rb_rows), its copies are cut to the ring's rows (dl_rcut) and a box the
                                 ;   rows bring in is redrawn (sb_stale)
-        ld hl,DL
-        ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
+        ld hl,DL                ; (SPD8: A = 0 here; three bytes a pass, L only: DL lies within a page, below)
+        ld b,0+(DL_END-DL)/3    ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
-        ld (hl),0
-        inc hl
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
         djnz dlb0
         xor a
 dlb1:
         ld (DL_K),a
+        ld e,a                  ; (SPD8) a robot with no picture drawn and none wanted is passed over here, from
+        add a,a                 ;   SB_D and SB_W's x words (FFFFh: none), as sb_same's "both none" and then
+        add a,a                 ;   sb_stale's "none drawn" passed it: 156 T against 383
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,SB_D
+        add hl,de
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        jr nz,dlb1s
+        ld hl,SB_W
+        add hl,de
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        jr z,dlb_nx
+dlb1s:
+        ld a,(DL_K)
         call sb_ents            ; IX -> drawn, IY -> wanted
         call sb_same
         jr nz,dlb2
