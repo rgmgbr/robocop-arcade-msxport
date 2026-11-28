@@ -351,14 +351,16 @@ cg_turn:                        ; (F12c26) map 7: CG_RT 1 (the last job started 
         ld a,(CG_RT)            ; other blocks are tried first (CG2's, then CG3's), the ridden one's after them (x_cg_tick's
         or a                    ; own tries); NZ when one's job started. Before, the ridden lift's block went first at every
         ret z                   ; free tick and took every job of a ride: a cage come into view meanwhile was not drawn
-        xor a                   ; till the ride's end (F12c24's CAGE NOT DRAWN: the Expert's lift 4 from 107.4 s to 119.6 s,
-        ld (CG_RT),a            ; lift 6 from 162.2 s to 172.7 s); cg_hold keeps the ridden lift within CG_HLL lines of
-        call cg_swap            ; its cage while the other blocks' jobs run
-        call cg_try
-        ret nz
-        call cg_three
-        ret nz
-        jr cg_four              ; (F12c29) then CG4's
+        call cg_swap            ; till the ride's end (F12c24's CAGE NOT DRAWN: the Expert's lift 4 from 107.4 s to 119.6 s,
+        call cg_try             ; lift 6 from 162.2 s to 172.7 s); cg_hold keeps the ridden lift within CG_HLL lines of
+        ret nz                  ; its cage while the other blocks' jobs run
+        call cg_three           ; (F12c41) CG_RT is cleared only
+        ret nz                  ; when none of the others wants a job; a job started clears it (cg_rtset), a refusal
+        call cg_four            ; keeps it. Before, a refused try (the camera's rows: cg_vneed) spent the turn and the
+        ret nz                  ; ridden lift took the next job again (FS-A1GT d0208: lift 2 waited 13 ticks; HB d0348)
+        xor a
+        ld (CG_RT),a
+        ret
 cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7
         push bc
         ld b,0
@@ -498,8 +500,16 @@ cg_lift:                        ; A = a lift's slot (0-8): IY -> it
         ret
 
 cg_view:                        ; A = a lift's slot: NZ when its cage lies in view (cg_want's box not none; LVD+13
-        call cg_lift            ; on spent: no job runs)
-        xor a
+        call cg_lift            ; on spent: no job runs). (F12c41) Map 7: in the rows the ring holds (CG_RING 1, as
+        xor a                   ; cg_try cuts its box), so that a cage takes its block and its job before its first
+        if M7_ON                ; line comes into view. Before, lift 3 took its block on the tick its bottom line came
+        ld a,(st_map)           ; into view and its job ran ticks later (F12c40's CAGE NOT DRAWN: FS-A1GT d0352, HB
+        cp 7                    ; d0344). The ring holds 16 lines above the view and 40 under it; the climb had at most
+        ld a,0                  ; 4 cages in those rows at once on the HB-F1XDJ and the FS-A1GT (F12c41's ring41.py),
+        jr nz,cgvw0             ; as many as the blocks
+        inc a
+cgvw0:
+        endif
         ld (CG_RING),a
         ld l,(iy+4)
         ld h,(iy+5)
