@@ -10669,9 +10669,20 @@ Hard of 2026-11-14.
   - map 7's last boss: its missiles do not hit RoboCop and cannot be destroyed, and another weapon's picture shows. The
     user saved a replay: build/fix35/user/chefe_misseis.omr, FS-A1GT, test138's cheat ROM;
   - map 7's small floor robot: what it releases is not seen, and its attack's sound goes on to the end of the map.
+- **FIX34 (V; merged e3445fb):** the "irons" are map 3's $12 slabs (rusty beams that fall and roll). While RoboCop
+  climbed under them, back-to-back row jobs starved the slabs' job (it waits for rj_on), so the rows scrolling in at the
+  top showed no slab for 12 ticks. sb_job now holds the next row job (vm_rq, as the movers do), FAR17 +9 B. e_c3 every
+  tick: Expert and FS-A1GT 1235/1235, HB-F1XDJ 1234/1235 (t1456, older). A lasting distortion was not reproduced (I).
+  - Turbo R note: RoboCop behind the flights needs 1-bit masks built by the R800, about one bank (3 are free).
+- **FIX35 (V; merged 593b78f):** map 5's fight sent the street slot's tick to a bare `ret` (VN_WO = tc_slot + 267 on
+  maps 3-7), so a killed thug stood frozen, unhit and undying. Now the tick runs, and map 5's boss start drops the queued
+  street enemies (maps 3-4's rule). Map 7 had the same fault, also fixed. The arcade removes nothing at the boss point
+  (REA). SPD1's courses: same logic, 195/195 pictures.
+  - Part B: $25's missiles had no touch, no hits and no explosion (V). Code set aside unverified, for FIX35b.
 - **Next:**
-  - FIX34, running: map 3's flight spoiled by the bouncing irons;
-  - FIX35, running (BRIEF_fix35.md): the thug left on screen, and $25's missiles;
+  - FIX35b, running (BRIEF_fix35b.md): the missiles' touch, hits and explosion against MAME, in the fight; the lob's
+    red ball as a preview;
   - FIX36, running (BRIEF_fix36.md): mapa 9's floor robot, its attack heard and not seen;
-  - then fault 3 (the VDP bullets) and TB139, with the turbo R's g_m1 dump moment in the gate;
+  - FIX37, running (BRIEF_fix37.md): fault 3 (the VDP bullets), then fault 2;
+  - then TB139, with the turbo R's g_m1 dump moment in the gate;
   - then the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights.
