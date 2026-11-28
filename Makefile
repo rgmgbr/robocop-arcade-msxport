@@ -255,12 +255,14 @@ m27magnet:
 # converted yet, so the ending follows map 5, as on main before M6d (M6a5-M6d1's product).
 M6_ON ?= 1
 M6MAP = $(if $(filter 1,$(M6_ON)),6)
-# (F12a) Map 7 (round 9, the OMNI tower) behind M7_ON until it is finished: M7_ON=1 puts in its scenery (palette (a),
-# its solids: make m27level STAGE=7), spawn list, st_tab row (tune 7, 5 minutes), its 7 lifts (the long one
-# checkpointed) with map 6's cage, and its types (msx/far6.asm ty_m7); F1 held with F5 in a cheat build leads to it
-# (msx/far3.asm). Its fixed fighters wait for their RAM (tools/levelprops.py FIGHTER_STAGES), $25 for F12b.
-# M7_ON=0, the product, builds main's ROM byte for byte.
-M7_ON ?= 0
+# (F12a) Map 7 (round 9, the OMNI tower): M7_ON=1 puts in its scenery (palette (a), its solids: make m27level STAGE=7),
+# spawn list, st_tab row (tune 7, 5 minutes), its 7 lifts (the long one checkpointed) with map 6's cage, its types
+# (msx/far6.asm ty_m7) and its last scene (the hit, the rescue, the dialogue, then the ending); F1 held with F5 in a
+# cheat build leads to it (msx/far3.asm).
+# (F12d1, 2026-11-28) Map 7 is in the product: M7_ON=1 by default, so round 9 follows round 8 and the ending follows
+# round 9. M7_ON=0 leaves it out of the ROM: the ending follows round 8, as on main before F12d1 (90e69bb), byte for
+# byte.
+M7_ON ?= 1
 M7MAP = $(if $(filter 1,$(M6_ON)),$(if $(filter 1,$(M7_ON)),7))
 MAPS ?= 5 2 3 4 $(M6MAP) $(M7MAP)
 # The game (msx/game.asm) as a Konami SCC MegaROM: build/rom/game.rom, or with TAG=n a test build
