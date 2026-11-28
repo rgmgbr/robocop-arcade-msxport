@@ -1392,16 +1392,17 @@ cut_pair_c:                     ; C = an enemy band's first line: its uncut pair
         include "ebkind.asm"    ; (ROOM1: its own file, FAR4 holds a copy for msx/pvdp.asm)
 
         if RBV
-; --- (BM3) the dome robots' bombs' balls on map 5 (the look C, build/archive/m2/f10/bm2.md): each flying bomb's ball
+; --- (BM3) the dome robots' bombs' balls on maps 5 and 6 (FIX36b: 6 too, as the arcade's proj_frames_3; map 7: none yet) (the look C, build/archive/m2/f10/bm2.md): each flying bomb's ball
 ; as two sprites, A then B with CC (tools/msxbomb.py: patterns BB_PAT + 2 x pose (A) and + 1 (B), the colour rows
 ; bb_col; its 16 x 16 box at (x + BB_DX0, y + BB_DY0)), in the projectiles' tiers after the bullets: tier 1 when its 16
 ; lines have room for both sprites, tier 2 when its pixels' lines have, else tier 3 (none this tick: the characters'
 ; layers first). Its flags (DBM_SP + k, eb_tab +13's bits) and its sprite's y (DBM_SY + k) are made at x_bud's start;
-; its x is made again where its rows are written (bb_xy). Map 5 only: elsewhere these bytes are another map's.
+; its x is made again where its rows are written (bb_xy). Maps 5-7 only (ret c: st_map FFh, the bonus rounds' and the
+; ending's, never reaches msx/budget.asm's x_bud).
 bb_place:                       ; (x_bud's start) each ball's flags and its sprite's y
         ld a,(st_map)
         cp 5
-        ret nz
+        ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
         ld c,0
 bbp1:
         push bc
@@ -1411,6 +1412,10 @@ bbp1:
         ld e,a
         ld a,0
         jr nc,bbp2
+        ld a,(st_map)           ; (FIX36b) map 7: no ball (msx/far27.asm dbm_pat: its patterns 41-44 are the up-high
+        cp 7                    ;   slot's there), so no flags; tested only for a ball on the plane, so that maps 1-4
+        ld a,0                  ;   keep their T-states and map 5 its own while no ball flies
+        jr z,bbp2
         ld a,h
 bbp2:
         ld hl,DBM_SP
@@ -1504,7 +1509,7 @@ bbx_no:
 bb_win:                         ; (bw_find) each ball on the plane: its 16 lines into the window
         ld a,(st_map)
         cp 5
-        ret nz
+        ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
         ld hl,DBM_SP
         ld b,4
 bbw1:
@@ -1526,7 +1531,7 @@ bbw2:
 bb_tiers:                       ; (bud_tiers' end) each ball on the plane: tier 1 when its 16 lines have room for both its
         ld a,(st_map)           ; sprites (both counted on them), else tier 2 when the lines of its pixels have (add_sat
         cp 5                    ; twice), else tier 3 (bit 1: no sprite this tick)
-        ret nz
+        ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
         ld b,0
 bbt1:
         ld hl,DBM_SP
@@ -1602,7 +1607,7 @@ lo72:
 bb_rows:                        ; (x_pjr, C = 1 tier 1, 5 tier 2; DE -> the next row) each ball of the tier: its two
         ld a,(st_map)           ; rows (A, then B), with room for both (wl_hi), else tier 3
         cp 5
-        ret nz
+        ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
         ld ix,DBM_SP
         ld b,0
 bbr1:
@@ -1669,7 +1674,7 @@ bb_row:                         ; DE -> a row: C its y, L its x, B its pattern
 bb_cols:                        ; (x_pjc, C = 1 tier 1, 5 tier 2) each ball of the tier: its two colour rows (B's with CC;
         ld a,(st_map)           ; EC on every line with its flags' bit 7), each placed by the split's row hook
         cp 5
-        ret nz
+        ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
         ld b,0
 bbc1:
         ld hl,DBM_SP

@@ -10,7 +10,7 @@
 j_dbm_new27:  jp dbm_new       ; (msx/far23.asm o1c_open, the working block's robot) robot_bomb and sound $14
 j_dbm_upd27:  jp dbm_upd       ; (msx/bullets.asm eb_update) every live bomb's tick (map 5)
 j_dbm_clr27:  jp dbm_clr       ; (proj_clear: msx/boss5.asm; the set-up: msx/sprinit_far.asm) every bomb gone (map 5)
-j_dbm_pat27:  jp dbm_pat       ; (BM3; msx/sprinit_far.asm, the set-up) the ball's patterns into VRAM (map 5)
+j_dbm_pat27:  jp dbm_pat       ; (BM3; msx/sprinit_far.asm, the set-up) the ball's patterns into VRAM (maps 5-6)
 j_bu_want27:  jp bu_want       ; (BM3b; msx/rbjob.inc dl_bu) a burst: NZ when it wants an item
 j_bu_item27:  jp bu_item       ; (BM3b; dl_bu) its item added
 j_bu_fill27:  jp bu_fill       ; (BM3b; dls_rf) a burst's item: a tile cell under it into the scratch
@@ -82,25 +82,46 @@ dbm_n4:
         and 3
         call z,x_dbm_tick
 dbm_n5:
+        ld hl,(en_x)            ; (FIX36b, the user's decision 2026-11-28: "deixar em silencio robos fora da tela") no
+        ld de,(cam_x)           ;   $14 while none of the robot lies in the view. Its box: x - 16 to x + 15 and y - 48 to
+        or a                    ;   y - 1 (tools/msxrobot.py's pictures: 32 wide, 32 or 48 lines, anchor 16, 32 or 48);
+        sbc hl,de               ;   the view: the camera's 256 columns (cam_x + 256, the arcade's camera, as dbm_out)
+        ld de,15-256            ;   and the play field's PLAY_H lines from v_eby + 15 (the sprite plane's test of
+        add hl,de               ;   msx/bud_far.asm bb_xy and msx/bullets.asm eb_place). The arcade plays it anyway
+        ld de,256+31            ;   (robot_open, no view test): a difference from the arcade. The bomb is untouched
+        or a                    ;   (it still spawns, and out of view it is gone at once: dbm_out)
+        sbc hl,de
+        jr nc,dbm_n6            ; (x - camera + 15, unsigned, 287 or more: none of its columns in view)
+        ld hl,(en_y)
+        ld de,(v_eby)
+        or a
+        sbc hl,de
+        ld de,-16
+        add hl,de
+        ld de,PLAY_H+47
+        or a
+        sbc hl,de
+        jr nc,dbm_n6            ; (y - (v_eby + 15) - 1, unsigned, 247 or more: none of its lines in view)
         ld a,014h               ; (robot_open's sound $14, with or without a bomb)
         call sfx
+dbm_n6:
         pop ix
         ret
 
 dbm_upd:                        ; (msx/bullets.asm eb_update, after its bullets) every live bomb's tick, in dbm_sl's
         ld a,(st_map)           ; order; map 5 only: elsewhere the slots' bytes are another map's
-        if M7_ON
-        sub 5                   ; (FIX36) maps 5-7: map 7's dome robots fire them too. Test138's mapa 9 (the user's
-        cp 3                    ;   replay) took a slot at each opening and never ticked it: no bomb flew, burst or
-        ret nc                  ;   was freed (bomb_tick's out-of-view test: dbm_out), the four slots stuck at DBM_T
-        else
         cp 5
         if M6_ON
         jr z,$+5                ; (M6b2b: map 6 too)
         cp 6
         endif
-        ret nz
-        endif
+        if M7_ON
+        ret c                   ; (FIX36, FIX36b) maps 5-7: map 7's dome robots fire them too. Test138's mapa 9 (the
+        else                    ;   user's replay) took a slot at each opening and never ticked it: no bomb flew, burst
+        ret nz                  ;   or was freed (dbm_out), the four slots stuck at DBM_T. ret c for ret nz: the T-states
+        endif                   ;   of every map as before (maps 1-4 45, map 5 32, map 6 39; map 7 39). st_map FFh
+                                ;   (the bonus rounds, the ending) passes, but never comes here: eb_update runs in a
+                                ;   map's tick only (msx/frame.asm), never in msx/far9.asm's or msx/far13.asm's loops
         ld hl,dbm_sl
         ld b,DBM_N
 dbm_u1:
@@ -145,17 +166,15 @@ dbm_u2:
 
 dbm_clr:                        ; (proj_clear $2940: msx/boss5.asm; the set-up's "no bullets": msx/sprinit_far.asm)
         ld a,(st_map)           ; every bomb gone; map 5 only (elsewhere the slots' bytes are another map's)
-        if M7_ON
-        sub 5                   ; (FIX36) maps 5-7: map 7's set-up and $25's kill (msx/ed25.asm, proj_clear) too
-        cp 3
-        ret nc
-        else
         cp 5
         if M6_ON
         jr z,$+5                ; (M6b2b: map 6 too)
         cp 6
         endif
-        ret nz
+        if M7_ON
+        ret c                   ; (FIX36, FIX36b) maps 5-7: map 7's set-up and $25's kill (msx/ed25.asm, proj_clear)
+        else                    ;   too; the old T-states. Its callers (msx/sprinit_far.asm, after stage_set: maps 1-7;
+        ret nz                  ;   msx/boss5.asm, boss6.asm, ed25.asm: maps 5-7) never run with st_map FFh
         endif
         ld hl,dbm_sl
         ld b,DBM_N
@@ -169,14 +188,15 @@ dbm_c1:
         djnz dbm_c1
         ret
 
-dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) map 5: the ball's four patterns (the blob BMB,
+dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) maps 5-6: the ball's four patterns (the blob BMB,
         ld a,(st_map)           ; tools/msxbomb.py: pose 0's A and B, pose 1's) into sprite patterns BB_PAT-BB_PAT+3 of
         cp 5                    ; both sets (1F000h set 0, 1E000h set 1, as msx/sprinit_far.asm puts the bullets')
         if M6_ON
         jr z,$+5                ; (M6b2b: map 6 too)
         cp 6
         endif
-        ret nz
+        ret nz                  ; (FIX36b: not map 7, where the up-high slot's pictures of 10-14 entries take 32-41 and
+                                ;   on: test138's replay, picture 18's 10 at 857.2 s)
         ld a,(sh_8)
         push af
         ld a,BMB_BANK
