@@ -10436,3 +10436,17 @@ Hard of 2026-11-14.
   - the grenade over a cage, by F12e1's design: the cage in front, as the arcade's lists order it;
   - the tier-3 bullet;
   - the x 48 case.
+
+### F12e2 (2026-11-28): the grenade over a cage, built but not merged (bundle build/archive/m2/f12/f12e2.bundle)
+- **The build (V):** the cage is drawn in front, as the arcade's lists order it. FAR21 grows by 829 bytes; the new
+  commands take about 2 ms or less.
+- **It is not exact:** new spots in two courses (20 and 11 dumps). Only the HB-F1XDJ's course met the case.
+- **The tier-3 bullet (V):** VDP-drawn, and caught in the middle of item D's job (pv_due bit 3). The gap is the
+  checker's. The x 48 case is not traced.
+- **The main thread's call:** park it for the speed stage, which redoes the VDP jobs' scheduling. The cages' lag and
+  this repair belong together there. test137's notes already list it.
+
+### UX1a2 is running (BRIEF_ux1a2.md): map 4's magnets from precomposed strips
+- **The user's answer of 2026-11-24 was "magnets on".** They stayed off: UX1a's sliding chain cost 21-26 % of map 4's
+  pace on the MSX2 and the MSX2+, and drew the magnet late.
+- **UX1a2** measures the strips' cost first. Above about 10 % on the Expert, the user is asked.
