@@ -427,6 +427,11 @@ pv_vdp:                         ; the VDP for the job: a page build's bands unde
         ld a,(bp_pk)
         or a
         jr nz,pvv1
+        ld a,(bp_in)            ; (F12c35) nor while a mover's job runs inside the build (bp_in): the build waits for
+        or a                    ; it, its bands parked or done, so bands under way are the job's own command. Parked,
+        jr nz,pvv1              ; pv_unpark left them for the job's end (bp_out), after its next steps: map 2's
+                                ; motorcycle's step 50 (the scratch into its cache, 25 + 39 lines) ran after its
+                                ; slabs and took the picture into the cache, a 34 x 39 ghost (the Expert, d0168 on)
         ld a,(cmd_left)
         ld hl,cmd_left+1
         or (hl)
