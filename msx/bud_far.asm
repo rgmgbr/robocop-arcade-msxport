@@ -74,7 +74,10 @@ xb0:
         jr z,xb_pu
         call bud_edge           ; (F7t2c, both enemies on his lines) over 8: an enemy at the view's edge gives way,
         call bud_chars          ; before any pair is cut; then the characters' own 8 (F7t2c: after bud_chars' cut
-        jr xb_c                 ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356)
+        ld a,(n_t2)             ; the count said 8 where the table still had 9: HB-F1XDJ k1S, tick 356). (F12e1) A
+        or a                    ; line still at 9 with no enemy's pair left on it (n_t2 set by bud_chars; the two
+        call nz,pb_give         ; enemies beside him, every pair of theirs cut: HB-F1XDJ d1184, mapa 9): his pair
+        jr xb_c                 ; there shows its one-layer version, THUG5b's narrow (b), so no character's pixel goes
 xb_pu:                          ; (THUG5, the user's (a)) beside his punch's 5, a band of the enemy's at 9 shows its
         call bud_chars          ; pair that gains least as its one-layer version, and only while the punch shows:
         call pb_give            ; (THUG5b: a line still at 9, his pair there shows one layer, the narrow (b))
@@ -761,8 +764,8 @@ br4:
         ret
 
 bud_chars:                      ; each enemy band: over 8 on a line (the characters alone), its pair that
-        ld a,(e_nb)             ; gains least goes to its one-layer version (none left: the VDP leaves out
-        or a                    ; the later rows there; x_en_room may let a dying enemy go)
+        ld a,(e_nb)             ; gains least goes to its one-layer version (none left: n_t2 FFh, and x_bud's
+        or a                    ; pb_give gives one of his pairs instead; x_en_room may let a dying enemy go)
         ret z
         ld b,a
         ld ix,e_bands
@@ -777,6 +780,7 @@ bch2:
         ld c,(ix+0)
         call cut_pair_c
         jr nz,bch2
+        ld (n_t2),a             ; (F12e1) none left, A FFh: x_bud's pb_give (n_t2 is free till bud_tiers clears it)
 bch3:
         inc ix
         inc ix
