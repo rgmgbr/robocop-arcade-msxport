@@ -160,25 +160,24 @@ tail_of:                        ; HL -> main entries, B = n: HL -> after them (6
 
 scan_bands:                     ; HL -> main entries (6 bytes), B = n: (IX+0) the bands, (IX+1+2k) band
         ld (ix+0),0             ; k's dy, (IX+2+2k) its rows (the entries come band by band, 8 bands
-        ld a,b                  ; at most)
-        or a
+        ld a,b                  ; at most; SPD6: a band's rows from B, the entries left, at its start
+        or a                    ; and at the next band's start, 23 T-states an entry spared; IY kept)
         ret z
         push ix
-        pop iy
-        dec iy
-        ld e,080h               ; (no band yet: no dy is -128)
+        pop de
+        ld c,080h               ; (no band yet: no dy is -128)
 sb1:
         ld a,(hl)
-        cp e
+        cp c
         jr z,sb2
-        ld e,a
-        inc iy
-        inc iy
-        ld (iy+0),a
-        ld (iy+1),0
+        ld c,a                  ; a new band: its dy, and the entries left from it on
         inc (ix+0)
+        inc de
+        ld (de),a
+        inc de
+        ld a,b
+        ld (de),a
 sb2:
-        inc (iy+1)
         ld a,l
         add a,6
         ld l,a
@@ -186,6 +185,22 @@ sb2:
         inc h
 sb3:
         djnz sb1
+        ld a,(ix+0)             ; each band's rows: its entries left less the next band's (the last
+        cp 2                    ; band's: its own, B ending at 0)
+        ret c
+        dec a
+        ld b,a
+        ex de,hl
+        ld c,(hl)
+sb4:
+        dec hl
+        dec hl
+        ld a,(hl)
+        ld e,a
+        sub c
+        ld (hl),a
+        ld c,e
+        djnz sb4
         ret
 
 scan_tail:                      ; HL -> tail entries (5 bytes: bank, offset, band dy, rank), A = m: DE ->
@@ -579,9 +594,7 @@ epf0:
         ld (iy+DR_TAIL+1),h
         pop hl
         ld ix,tb_nb             ; its bands (dy, rows)
-        push iy
-        call scan_bands         ; (it takes IY)
-        pop iy
+        call scan_bands
         ld a,(en_y)
         ld (iy+DR_AY),a
         ld c,a

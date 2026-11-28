@@ -69,6 +69,20 @@ The frame's phases (share of the time, and ms a tick):
 - **The time is spread:** the largest single routine is ffj_walk (about 7 % on maps 6 and 7); the next ones are 2-6 %.
   Free micro-changes are worth 0.5-2 % each (PACE1's lesson again).
 
+### 2.4 The sprites' and enemies' routines, call by call (SPD6; Expert, main 3a2a505)
+Calls counted by breakpoints on SPD1's courses, T-states a call from the 1 ms samples (V; build/archive/m2/pace/spd6.md).
+- **Map 1:** the slots' block swap (sl_in and sl_out, 41 LDIs each way; the profile names it sl_ptr) 3.5 %, 10.4 calls a
+  tick, 975 T a call; en_upload 1.9 %, 1.5, 3,589 T; en_rows 1.9 %, 1.3, 4,268 T; rs_upload 1.8 %, 0.8, 6,800 T;
+  eb_update 1.5 %, 1.0, 4,328 T; robo_rows 1.3 %, 0.6, 5,921 T; scan_bands 1.1 %, 2.1, 1,486 T. **Map 3:** en_rows
+  2.5 %, 1.2, 6,981 T. The uploads' bytes go through outi_b's OUTI chain (4.4 % on map 1), already the floor.
+- **What stops larger free cuts (V):** the fixed code holds these routines and has about 115 bytes free in the product
+  (32 in a1c), so unrolled or specialised loops do not fit there; en_upload and rs_upload read the sprite pool at A000h
+  (pool_src_e, mapa), so they cannot run from a far bank; the block swap is LDI-bound, and a stack copy would need the
+  interrupts off for about 540 T, where vram_ati's 148 T once showed a glitch (F4b-1).
+- **Next (I):** en_rows (its record at 8000h through map8) and robo_rows as specialised loops in a far bank; the bands in
+  ROM from the converters (scan_bands and band_max gone); the slots' logic through pointers instead of the block swap (a
+  large rewrite of enemies.asm).
+
 ## 3. robocop2's techniques (docs/PERF2_PLAN.md there) and this port
 | robocop2 | What it did | Here | What it would gain here |
 |---|---|---|---|
@@ -107,6 +121,7 @@ USER: the player sees or hears a difference; the user chooses, from previews or 
 | 10 | **CAD2: up to 4 ticks a picture** (engine: the V9958 ring's margin, P7's hazards) | USER (look) | 3 / 3 / 2.5 / 5 / 0 | fewer pictures (2.5-4 a second on mapas 8-9); medium |
 | 11 | **I1: the interrupts' fixed work** (the PCM's 6 line events a frame, isr_vbl) | FREE | 1 / 1 / 0.5 / 0.5 / 0.5 | none; low |
 | 12 | **L1: the V9938's camera may lag** (robocop2's LAG_X) | USER (look) | 1-2 on the Expert only | the camera's edge late; medium |
+| 13 | **R6: routine-level rewrites in the sprites' and enemies' code** (SPD6: eb_update's move through HL and DE, 422 -> 290 T a bullet; scan_bands's rows from B, 86 -> 63 T an entry; section 2.4) | FREE | **measured (SPD6)**, Expert: 0.5 / 0.1 / 0.2 / -0.1 / 0.5 (ticks a second 10.54 -> 10.59, 14.02 -> 14.13); HB-F1XDJ map 1 0.4; FS-A1GT map 3 0 | none (pictures exact, the logic the same up to the VDP gates); fixed code -13 B, no RAM |
 
 **First five in order of work:** F1, V1, G1 (free, the heaviest maps first), S1 and C1 (previews to the user now, built
 once chosen).
