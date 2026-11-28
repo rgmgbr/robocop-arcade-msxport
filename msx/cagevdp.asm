@@ -1011,27 +1011,10 @@ cvo1:
         ld a,BM_H
         call cv_rm
         jr nz,cvo_no
-cvo2:
-        ld a,(st_map)           ; (M6b2b) map 6: the dome robots' region (msx/rbjob.inc sbr6, RG6): hold both ways
-        cp 6
-        if M7_ON                ; (F12a) maps 6 and 7, the vertical maps (st_map >= 6)
-        jr c,cvo3
-        cp 7                    ; (F12c27) map 7: no hold. The cage is drawn over the robots (its cache takes the page
-        jr z,cvo3               ;   under it, robots and all), and the list draws it over their items (rbjob.inc dl_cg7)
-        else
-        jr nz,cvo3
-        endif
-        ld a,(RG6+5)
-        or a
-        jr z,cvo3
-        ld de,(RG6)
-        ld a,(RG6+3)
-        ld b,a
-        ld a,(RG6+2)
-        ld c,a
-        ld a,(RG6+4)
-        call cv_rm
-        jr nz,cvo_no
+cvo2:                           ; (F12c33) maps 6 and 7: no hold for the dome robots' region (RG6), as F12c27's map 7. The
+                                ;   cage is drawn over the robots (its cache takes the page under it, robots and all), and the
+                                ;   list draws it over their items (rbjob.inc dl_cg7). Before, on map 6 a refusal here
+                                ;   (cvo_no: the want's width 0) made cg_try erase the cage under a dome robot (F12c32)
 cvo3:
         ld a,(DF_ANY)           ; (the drum's picture drawn: H_BLK + SDO_DF)
         or a

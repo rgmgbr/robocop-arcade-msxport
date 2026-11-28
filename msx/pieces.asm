@@ -41,7 +41,7 @@ PV_WB:     equ 4
 PV_CUT:    equ 5
 PV_IDX:    equ 6
 PV_LEN:    equ 7
-PCR:       equ PAL_RAM+SDR_PC  ; (maps 2-7: msx/ram.inc PC_*)
+PCR:       equ PAL_RAM+SDR_PC  ; (maps 2-7: msx/ram.inc PC_*; F12c31: PCK_*, PC_MS and PC_SET at PCQ, PC_NV on at PCR)
 PF_BASE:   equ 32              ; the frame (x_pc_mask, PC_BUFP): after the row's buffer, the one near piece's strip
 PF_H:      equ 56              ;   bases for s 0-7 (F8a: 3 bytes each, the blob + its shape's offset for s + CUT, a
 PF_WB:     equ 57              ;   word, and the bank they lie in), its rows, its bytes a row; the row before's result
@@ -62,7 +62,19 @@ x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (th
                                 ; CB7Dh) lie on PCR, set up before this by x_ff_init. Filled, RB_PQ's count FFh spawned
                                 ; a stray robot block from record FFh at the first tick of maps 6 and 7 (test133-135's
                                 ; map 6: type 0Eh, the one live slot of RB_CAP 1, its tick a jump through ty_rp-2)
-        ld hl,PCR+PCK_R
+        sub 2                   ; (F12c31) only on a map with pieces (pc_tab's bank: maps 2 and 5). The keys, masks and
+        ret c                   ;   set (PCQ, MAPRAM+64) are another block's on maps 3-4 (map 3's SB_SAV C060h); on map 5
+        ld c,a                  ;   they had lain on the robots' list (DL CB56h-CB7Ch), which dl_build clears every tick
+        add a,a
+        add a,c
+        ld e,a
+        ld d,0
+        ld hl,pc_tab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        ld hl,PCQ+PCK_R
         ld b,PCK_LEN
         ld a,0FFh
 pqi1:
@@ -108,7 +120,7 @@ x_pc_mask:                      ; (msx/frame.asm picture, after robo_sprites) th
 tpa_view:
         ld a,(spr_set)
         xor 1
-        ld (PCR+PC_SET),a
+        ld (PCQ+PC_SET),a
         ld a,(PCR+PC_NV)        ; no piece in the view and no slot masked in the set: nothing to do
         or a
         jr nz,pqm_go
@@ -128,8 +140,8 @@ pqm_go:
 tpa_robo:
         ld a,(n_robo)           ; the enemies' rows follow his in sat_buf (msx/robosprites.asm en_emit): the
         ld iy,db_blk+DB_LEN     ; slot up high's first, then the street slot's
-        ld hl,PCR+PCK_E+12
-        ld de,PCR+PC_MS+16
+        ld hl,PCQ+PCK_E+12
+        ld de,PCQ+PC_MS+16
 tpb_blk1:
         call pq_blk
 tpa_blk1:
@@ -137,8 +149,8 @@ tpa_blk1:
         ld hl,db_blk+DB_LEN+DR_NROWS
         add a,(hl)
         ld iy,db_blk
-        ld hl,PCR+PCK_E
-        ld de,PCR+PC_MS+8
+        ld hl,PCQ+PCK_E
+        ld de,PCQ+PC_MS+8
 tpb_blk2:
         call pq_blk
 tpa_blk2:
@@ -159,7 +171,7 @@ pq_van:                         ; (b6j, VN-20; MAP2_TRUTH.md 7.7, 7.8) a passeng
         ld a,(ED_PH)            ; 5-58 of tools/msxvan.py's body, opaque from x + 29, its first tick's leftmost pixel, to x + 64) show. Each of
         cp 2                    ; the street block's rows is written from its source with the pieces' keep bytes and
         ret c                   ; the body's (pq_wrow's way) in the set being written, its slot noted in VN_MK; a slot
-        ld a,(PCR+PC_SET)       ; noted whose row is whole again, or every one once the passenger is out, written
+        ld a,(PCQ+PC_SET)       ; noted whose row is whole again, or every one once the passenger is out, written
         add a,a                 ; back from its source with the pieces' keep bytes only (a slot noted with no row:
         ld e,a                  ; the set's picture dropped, uploaded again whole when the set is next written).
         ld d,0                  ; After pq_blk (its PC_ROW, PC_SRC, PC_N, PC_POOL, PC_BASE: the street block's); the
@@ -223,7 +235,7 @@ pvn_end:
         ld (hl),a
         dec hl
         ld (hl),a
-        ld a,(PCR+PC_SET)       ; (DR_SETPIC + 2 set: none)
+        ld a,(PCQ+PC_SET)       ; (DR_SETPIC + 2 set: none)
         add a,a
         ld e,a
         ld d,0
@@ -374,12 +386,12 @@ pvs2:
         ret
 
 pq_anym:                        ; Z: no owner holds a slot masked in the set being written
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         add a,a
         add a,a
         ld e,a
         ld d,0
-        ld hl,PCR+PC_MS+1
+        ld hl,PCQ+PC_MS+1
         add hl,de
         ld de,6
         ld a,(hl)
@@ -676,20 +688,20 @@ pq_robo:                        ; RoboCop: his rows (sat_buf on, n_robo), their 
         xor a
         ld (PCR+PC_POOL),a
         ld (PCR+PC_BASE),a
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         add a,a
         add a,a
         ld e,a
         ld d,0
-        ld hl,PCR+PC_MS
+        ld hl,PCQ+PC_MS
         add hl,de
         ld (PCR+PC_MSP),hl
-        ld ix,PCR+PCK_R
+        ld ix,PCQ+PCK_R
         add ix,de               ; IX -> the set's key: the composition, x (word), y
         ld hl,(anchor16)
         call pq_far
         ret z
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         ld e,a
         ld d,0                  ; (b6c: D was pq_far's, PC_XB1's high byte: a byte 256 on was read for the
         ld hl,set_comp          ; composition, the same at each picture, so a new composition at the same place
@@ -748,7 +760,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         ld (PCR+PC_POOL),a
         ld a,(iy+DR_SLOT)
         ld (PCR+PC_BASE),a
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         add a,a
         add a,a
         ld e,a
@@ -756,7 +768,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         pop hl
         add hl,de
         ld (PCR+PC_MSP),hl
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         ld e,a
         add a,a
         add a,e
@@ -772,7 +784,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         pop hl
         ld de,DR_SETPIC
         add hl,de
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -859,7 +871,7 @@ pq_cuts:                        ; IY -> a draw block: A = the cuts its slots hol
         pop hl
         ld de,DR_SETCUT
         add hl,de
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -2117,7 +2129,7 @@ pqk_drop:
         ld a,(PCR+PC_POOL)
         or a
         jr nz,pqk_e
-        ld a,(PCR+PC_SET)       ; RoboCop: set_comp FFh (rs_upload sends the composition again)
+        ld a,(PCQ+PC_SET)       ; RoboCop: set_comp FFh (rs_upload sends the composition again)
         ld e,a
         ld d,0
         ld hl,set_comp
@@ -2130,7 +2142,7 @@ pqk_e:
         pop hl
         ld de,DR_SETPIC
         add hl,de
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -2283,7 +2295,7 @@ pwr_out:                        ; to VRAM: the pattern (set 0 1F000h, set 1 1E00
         add hl,hl
         add hl,hl
         add hl,hl
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         or a
         ld a,030h
         jr z,pwo1
@@ -2473,7 +2485,7 @@ pq_va:                          ; PC_VA: the VRAM address (A13-A0, A16-A14 7) of
         add hl,hl
         add hl,hl
         add hl,hl
-        ld a,(PCR+PC_SET)
+        ld a,(PCQ+PC_SET)
         or a
         ld a,030h
         jr z,pva1
