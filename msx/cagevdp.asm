@@ -650,6 +650,11 @@ cg_try:                         ; the block in LVD: NZ when its job started (or 
         ld a,(LVD+16)
         or a
         call nz,cv_obst
+        if M7_ON                ; (FIX38) map 7: another VDP object over the want or the box drawn: the cage waits
+        jp c,cgr_w
+        call cv_obd
+        jp c,cgr_w
+        endif
         jr cgr1
 cgr_none:
         xor a
@@ -1053,9 +1058,59 @@ cvo3:
         call cv_rm
         ret z
 cvo_no:
+        if M7_ON                ; (FIX38) map 7: carry, the want kept: the cage waits, drawn as it is (cg_try's cgr_w), so
+        ld a,(st_map)           ;   that the picture over it keeps a true background; and that one goes over it (the fixed
+        cp 7                    ;   code's df_meet). Before, the want was cut to none: the cage erased under a grenade or the
+        jr nz,cvo_n6            ;   explosion (mapa 9's CAGE NOT DRAWN, 12 ticks and more), whose restores then put back
+        scf                     ;   its old pixels (the x 46-49 edges); map 6 keeps that rule
+        ret
+cvo_n6:
+        endif
         xor a
         ld (LVD+16),a
         ret
+        if M7_ON
+cv_obd:                         ; (FIX38) map 7: carry when another VDP object lies over the box drawn (cv_obst on it, the
+        ld a,(st_map)           ;   want kept): its job would restore the cache under that picture
+        cp 7
+        jr nz,cvd_n
+        ld a,(LVD+3)
+        or a
+        ret z
+        ld hl,(LVD+13)
+        push hl
+        ld hl,(LVD+15)
+        push hl
+        ld a,(LVD+17)
+        push af
+        ld hl,(LVD)
+        ld (LVD+13),hl
+        ld hl,(LVD+2)
+        ld (LVD+15),hl
+        ld a,(LVD+4)
+        ld (LVD+17),a
+        call cv_obst
+        pop de                  ; (the flags kept: D the want's lines)
+        ld a,d
+        ld (LVD+17),a
+        pop hl
+        ld (LVD+15),hl
+        pop hl
+        ld (LVD+13),hl
+        ret
+cvd_n:
+        or a
+        ret
+cgr_w:                          ; (FIX38) the cage waits as drawn: no job (Z). A hold of the ridden lift this tick (CG_HLD 1-2)
+        ld hl,CG_HLD            ;   becomes 81h-82h: the lift still waits (msx/lift_far.asm lfg's bits 0-1), the other VDP
+        ld a,(hl)               ;   objects' jobs are not held for it (msx/field.asm fo_jmeet): the one over the cage moves on
+        or a
+        jr z,cgrw1
+        set 7,(hl)
+cgrw1:
+        xor a
+        ret
+        endif
 cvo_gn:                         ; HL -> a grenade's slot: NZ when its box drawn meets the job's box
         inc hl
         ld e,(hl)
