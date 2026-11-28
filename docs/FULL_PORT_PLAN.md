@@ -10178,3 +10178,19 @@ Hard of 2026-11-14.
   - the checker counts any missing cage in view;
   - the cage and the robot are drawn together, in the arcade's order, with no hold;
   - the heads and the last column.
+
+### F12c27 (2026-11-27): the checker counts every missing cage in view; the cages over the dome robots (unfinished)
+- **The arcade's order (V, REA):** sprites_build draws lists 1, 2, 3 and 5, then the lifts, then RoboCop. So a cage is
+  in front of the dome robots and behind RoboCop.
+- **The checker (V, on main as 6c3a481):** a missing cage counts whenever any pixel of its lift's box is in view.
+  Main's climb then has 29, 33 and 32 such dumps, not 3, 7 and 6.
+- **dl_cg7 (branch f12c27-unfinished, fecac0e):** the cage is drawn over the robots' items, so the hold is gone. The
+  missing cages fell to 12, 12 and 14. But:
+  - a forced window refill for the robots' heads did not fix them and cost 15-18 % of the ticks;
+  - a new fault appeared at x 45-49, lift 6's box edge.
+- **Next, F12c28** (BRIEF_f12c28.md):
+  - drop the refill;
+  - x 45-49;
+  - the missing cages left;
+  - the heads, cheaply;
+  - map 6's 13 on the HB-F1XDJ, old or new.
