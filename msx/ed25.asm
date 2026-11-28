@@ -592,9 +592,11 @@ m26_tick:                       ; each missile's run (obj_26 $C24C), then the mo
         ld b,M26_N
 m26t1:
         push bc
+        push ix                 ; (FIX35b: its end's explosion, x_ex_spawn, takes IX)
         ld a,(ix+0)
         or a
         call nz,m26_one
+        pop ix
         ld de,M26_LEN
         add ix,de
         pop bc
@@ -704,12 +706,17 @@ m26m2:
         ld de,M26_FLOOR
         or a
         sbc hl,de
-        ret c
-m26_end:                        ; (F12b: its explosion, sound $25, as obj_damage_d7 with 240)
-        ld (ix+0),0
-        ret
-        if (M26_X != 2) | (M26_Y != 5)
-        error "msx/ed25.asm: M26_X, M26_Y are not msx/far27.asm's M27_X, M27_Y"
+        jr nc,m26_end
+        ld a,FAR27_BANK         ; (FIX35b) his shots, his punch and its touch: FAR27's m26_hit (no room here); C: its end
+        ld hl,m26_hit27
+        call fx_far
+        ret nc
+m26_end:                        ; (FIX35b) its end: msx/far27.asm m26_end (its explosion; IX back in m26_tick)
+        ld a,FAR27_BANK
+        ld hl,m26_end27
+        jp fx_far
+        if (M26_X != 2) | (M26_Y != 5) | (M26_DIR != 11)
+        error "msx/ed25.asm: M26_X, M26_Y, M26_DIR are not msx/far27.asm's M27_X, M27_Y, M27_D"
         endif
 
 m26_vtab:                       ; by direction 0-15: vx, vy (8.8) = $70D2's units x 24 / 65536 x 256

@@ -296,6 +296,145 @@ def load_sound(path: Path):
     return out
 
 
+# --- (FIX35b) the missile's end by his shots and by its touch (V: REA obj_step2 $5B2A, obj_step3 $4A40, obj_26 $C24C;
+# MAME: FIX35b's route m7shoot.lua, its fight.txt checked by check_ends: 9 shot down, 15 touches, 1,332 ticks alive
+# with neither, all as modelled). After its own move, in the same tick (task_19): obj_step2 puts its boxes, by its
+# frame (direction + 1, + 16), into $FFB592; obj_step3 tests his live shots' boxes (flags & $81 = $80) against them
+# while its y >= the camera's y; obj_step5 tests them against his body. Either way its energy 1 goes: frame 242,
+# +$27 2, its explosion $0E at (x, y + 24), 200 points, sound $25; a touch costs him 10 and flashes him ($FFB25C 8),
+# no knock-back. (Its other ends, 256 ticks or the ground at its next place, are $4D52 with 240: not judged here.)
+BOXES26 = (((0, 0, 8, 2),), ((0, 0, 8, 2),), ((2, 2, 2, 2), (-2, -2, 2, 2)), ((0, 0, 2, 8),), ((0, 0, 2, 8),),
+           ((0, 0, 2, 8),), ((2, -2, 2, 2), (-2, 2, 2, 2)), ((0, 0, 8, 2),))
+                                    # hit_boxes $D334[$25] = touch_boxes $CCD0[$25] = $D20E, by frame - 1: by direction & 7
+LOSS26 = 10                         # touch_loss $599C[$26]
+POINTS26 = 0x200                    # BCD (score code $26)
+EXPL26 = 24                         # the explosion's y under the missile's
+SHOT_BOXES0 = {0: ((0, 0, 2, 8),), 1: ((2, -2, 2, 2), (-2, 2, 2, 2)), 2: ((0, 0, 6, 2),), 6: ((0, 0, 6, 2),),
+               7: ((2, 2, 2, 2), (-2, -2, 2, 2))}      # shot_boxes $CB0E, weapon 0, by aim (+$A = aim x 2)
+
+
+def overlap(a, b) -> bool:
+    """FUN_7DC2: boxes (centre x, y, half w, h) overlap when |dx| < wa + wb and |dy| < ha + hb."""
+    return abs(a[0] - b[0]) < a[2] + b[2] and abs(a[1] - b[1]) < a[3] + b[3]
+
+
+def box26(x: int, y: int, d: int):
+    return [(x + dx, y + dy, w, h) for dx, dy, w, h in BOXES26[d & 7]]
+
+
+def body(rx: int, ry: int, state: int, mdir: int):
+    """His body ($C92E, task_08): in the air (state 1) y - 32, 4 x 24; crouched (direction 4) y - 20, 4 x 20; else
+    y - 26, 4 x 26."""
+    if state == 1:
+        return (rx, ry - 32, 4, 24)
+    if mdir == 4:
+        return (rx, ry - 20, 4, 20)
+    return (rx, ry - 26, 4, 26)
+
+
+def touch26(x: int, y: int, d: int, rx: int, ry: int, state: int, mdir: int) -> bool:
+    """Its touch on him (obj_step5): none in his states 4 and 6 (msx/enemies.asm eh_touch's rule)."""
+    bd = body(rx, ry, state, mdir)
+    return state not in (4, 6) and any(overlap(b, bd) for b in box26(x, y, d))
+
+
+def shot26(x: int, y: int, d: int, shots, cam_y: int = 0):
+    """His shots on it (obj_step3): shots = [(slot, x, y, aim)], weapon 0's live ones; the first that hits, or None."""
+    if y < cam_y:
+        return None
+    bs = box26(x, y, d)
+    for slot, sx, sy, aim in shots:
+        for dx, dy, w, h in SHOT_BOXES0.get(aim, ()):
+            if any(overlap((sx + dx, sy + dy, w, h), b) for b in bs):
+                return slot
+    return None
+
+
+def fist(rx: int, ry: int, aim: int, mdir: int):
+    """His fist (obj_step4, $C924; msx/enemies.asm fist_box): none aiming up (aim 0); 19 px ahead (aim bit 2: behind),
+    y - 45 (crouched y - 34), half 11 x 12."""
+    if aim == 0:
+        return None
+    return (rx + (-19 if aim & 4 else 19), ry - (34 if mdir == 4 else 45), 11, 12)
+
+
+def punch26(x: int, y: int, d: int, rx: int, ry: int, state: int, mdir: int, aim: int, f236: int):
+    """His punch on it (obj_step4): None (no fist or out of reach), "close" (within reach, not punching: his attack
+    punches, $FFB3C6 bit 2), "punch" (punching, r_f236 bit 1 in his states 0-1: it ends, sound $0B)."""
+    fb = fist(rx, ry, aim, mdir)
+    if fb is None or not any(overlap(b, fb) for b in box26(x, y, d)):
+        return None
+    return "punch" if (f236 & 2) and state < 2 else "close"
+
+
+def check_ends(path: Path):
+    """MAME's fight.txt (FIX35b's m7shoot.lua, a line a frame): every missile alive in a frame, against the model's
+    touch and shots in the next; every end: the model's cause, 200 points, his loss 10 and his flash 8 on a touch,
+    the explosion $0E at (x, y + 24) in that frame; an end that neither explains, with sound $0B, is his punch
+    (obj_step4: MAME's log has no punch state). Returns (passed, text)."""
+    fr, shots = {}, {}
+    for ln in path.read_text().splitlines():
+        p = ln.split()
+        if len(p) < 3 or "refill" in p or p[0] == "#":
+            continue
+        if p[0] == "S":
+            f = int(p[1])
+            sh = []
+            for e in p[5:]:
+                i, v = e.split(":")
+                v = v.split(",")
+                if int(v[0], 16) & 0x80 and int(v[1]) == 0:     # (bit 0: spent; one spent this tick is judged)
+                    sh.append((int(i), int(v[2]), int(v[3]), int(v[4]) // 2, int(v[0], 16) & 1))
+            shots[f] = (int(p[2]), int(p[3]), sh)
+            continue
+        f = int(p[0])
+        objs = {}
+        for e in p[p.index("|") + 1:]:
+            k, v = e.split(":")
+            ty, base = k.split("@")
+            v = v.split(",")
+            objs[base] = (ty, int(v[0]), int(v[1]), int(v[2]), int(v[4]), int(v[7]))
+        fr[f] = (int(p[1]), int(p[2]), int(p[5]), int(p[6]), int(p[7], 16), int(p[9]), objs)
+    bad, n_alive, ends = [], 0, {"touch": 0, "shot": 0, "punch": 0}
+    punch = {f for f, c in load_sound(path.parent / "sound.txt") if c == 0x0B} if (path.parent / "sound.txt").exists() else set()
+    fs = sorted(fr)
+    for a, b in zip(fs, fs[1:]):
+        rx, ry, en, fl, sc, gr, objs = fr[b]
+        st, mdir, sh = shots.get(b, (0, 8, []))
+        pen, psc, pobjs = fr[a][2], fr[a][4], fr[a][6]
+        for base, o in pobjs.items():
+            if o[0] != "26" or o[4] == 0 or o[5]:
+                continue
+            c = objs.get(base)
+            if c is None or c[0] != "26":
+                bad.append((b, base, "gone without its end"))
+                continue
+            died = c[4] == 0 and c[5] != 0
+            d = ((o[3] if died else c[3]) - 1) & 15       # (a dying one shows 242: its last tick's direction)
+            t = touch26(c[1], c[2], d, rx, ry, st, mdir)
+            s = shot26(c[1], c[2], d, [q[:4] for q in sh if died or not q[4]])
+            if not died:
+                n_alive += 1
+                if c[1:3] != o[1:3] and (t or s is not None):
+                    bad.append((b, base, "model ends it", t, s))
+                continue
+            pu = not (t or s is not None) and (b - 1 in punch or b in punch)     # (his punch: its sound $0B)
+            if not (t or s is not None or pu):
+                bad.append((b, base, "ended, model has no cause"))
+                continue
+            ends["touch" if t else "shot" if s is not None else "punch"] += 1
+            ex = [e for k, e in objs.items() if e[0] == "0e" and (e[1], e[2]) == (c[1], c[2] + EXPL26)]   # (a slot just freed may serve)
+            gain = int(f"{sc:x}") - int(f"{psc:x}")
+            loss = pen - en if en <= pen else None          # (a refill in this frame: not judged)
+            if c[3] != 242 or not ex or gain < 200 or (t and loss is not None and not gr and (loss < LOSS26 or fl != 8)):
+                bad.append((b, base, "end", "touch" if t else "shot", c[3], bool(ex), gain, loss, fl))
+    ok = not bad and ends["touch"] and ends["shot"]
+    return ok, (f"$26's ends (MAME fight.txt): {ends['touch']} touches, {ends['shot']} shot down, {ends['punch']} punched "
+                f"(MAME's log has no punch state: an end with its sound $0B), {n_alive} missile ticks "
+                f"alive with neither; each end frame 242, 200 points, $0E at (x, y + {EXPL26}), a touch his loss "
+                f"{LOSS26} and flash 8" + (f"; {len(bad)} misses, first {bad[:3]}" if bad else ": exact"))
+
+
 def run(rundir: Path, verbose: bool = False):
     """The model over a run's log: a dict of checks, each (passed, text)."""
     log = load_log(rundir / "log.txt")
@@ -391,6 +530,8 @@ def run(rundir: Path, verbose: bool = False):
     if killed_at:
         res["death"] = (not death_bad, f"$25's death script from {killed_at}: {death_n - len(death_bad)} of "
                         f"{death_n} ticks with the action exact" + (f"; first miss {death_bad[0]}" if death_bad else ""))
+    if (rundir / "fight.txt").exists():
+        res["ends"] = check_ends(rundir / "fight.txt")
     if verbose:
         for k, v in tracks.items():
             print("track", v[:3], "...", v[-2:])
