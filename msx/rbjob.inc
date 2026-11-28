@@ -2297,6 +2297,11 @@ rb_lend:                        ; (M6b2c: msx/cagevdp.asm x_cg_tick, ed_job RB_J
         ld a,(DL_A)
         or a
         ret nz
+        if M7_ON
+        ld a,(DL_B)             ; (F12c39) phase 3 before its copy with dl_cg7 under way (DL_B 1-15: its block and part)
+        or a                    ;   is no safe point: the cage's job (msx/cagevdp.asm cg_swap) moves the blocks among LVD
+        ret nz                  ;   and CG2-CG4, and dl_cg7 went on in a slot holding another block: the cage's picture
+        endif                   ;   was never put over the scratch, and the copy erased the cage's bars (the climb's strips)
 rblnd:
         xor a
         ld (ed_job),a
