@@ -318,9 +318,15 @@ dfw_x16:                        ; HL = A x 16
         add hl,hl
         ret
 
-sd_st:                          ; C = an object: HL -> its state, A = it
-        ld hl,H_BLK+SDO_ST
-        call sd_hlc
+sd_st:                          ; C = an object: HL -> its state, A = it (SPD5: the sum without sd_hlc's call; the
+        push af                 ; flags kept, as sd_hlc kept them)
+        ld a,c
+        add a,0+(H_BLK+SDO_ST)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_ST)/256
+        sub l
+        ld h,a
+        pop af
         ld a,(hl)
         ret
 
@@ -527,9 +533,14 @@ spk_out:
         ld a,1
         ret
 spk_time:
-        ld hl,H_BLK+SDO_PT
-        call sd_hlc
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_PT + 2 x C, sd_hlc's two sums without their calls (C the pickup;
+                                ; A and the flags are not read after)
+        add a,a
+        add a,0+(H_BLK+SDO_PT)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_PT)/256
+        sub l
+        ld h,a
         ld e,(hl)
         inc hl
         ld d,(hl)               ; DE = its time, HL -> its high byte
@@ -717,9 +728,13 @@ ssh1:
         ld a,(ix+SO_KIND)
         cp 1
         jr nz,ssh2
-        ld hl,H_BLK+SDO_PT+1
-        call sd_hlc
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_PT+1 + 2 x C, sd_hlc's two sums without their calls (A and
+        add a,a                 ; the flags are not read after; C an object, under SD_CAP)
+        add a,0+(H_BLK+SDO_PT+1)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_PT+1)/256
+        sub l
+        ld h,a
         bit 7,(hl)
         jr z,ssh2
         ld a,(cr_tk)
@@ -727,8 +742,12 @@ ssh1:
         jr z,ssh2
         ld b,0
 ssh2:
-        ld hl,H_BLK+SDO_SH
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_SH + C, sd_hlc's sum without its call (A and the flags
+        add a,0+(H_BLK+SDO_SH)&255 ; are not read after)
+        ld l,a
+        adc a,0+(H_BLK+SDO_SH)/256
+        sub l
+        ld h,a
         ld a,(ix+SO_GW)         ; (F7c: a dropped pickup, SO_GW FFh, has no cells: no redraw)
         inc a
         jr nz,ssh3
@@ -774,8 +793,12 @@ sd_mark:                        ; C = an object, IX -> it: the ITEM marker (msx/
         jp z,smk_out
         ld b,040h
 smk1:
-        ld hl,H_BLK+SDO_MK
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_MK + C, sd_hlc's sum without its call (A and the flags
+        add a,0+(H_BLK+SDO_MK)&255 ; are not read after)
+        ld l,a
+        adc a,0+(H_BLK+SDO_MK)/256
+        sub l
+        ld h,a
         ld a,(hl)
         and 040h
         cp b
@@ -841,9 +864,14 @@ smk6:
         push hl
         push bc
         ld c,e
-        ld hl,H_BLK+SDO_PT+1
-        call sd_hlc
-        call sd_hlc
+        ld a,c                  ; (SPD5) HL = H_BLK+SDO_PT+1 + 2 x C, sd_hlc's two sums without their calls (C its pickup, SO_NEXT;
+                                ; A and the flags are not read after)
+        add a,a
+        add a,0+(H_BLK+SDO_PT+1)&255
+        ld l,a
+        adc a,0+(H_BLK+SDO_PT+1)/256
+        sub l
+        ld h,a
         ld a,(hl)
         pop bc
         pop hl

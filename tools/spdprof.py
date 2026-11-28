@@ -39,9 +39,9 @@ import msxprof  # noqa: E402
 
 BY_NAME = {
     "int:music": {"mus_cmd", "mus_adv", "mus_fd", "mus_out", "map_sa", "ch_bit", "x_snd_tick", "x_snd_init"},
-    "int:pcm": {"bt_vbl", "pcm_sync"},   # bt_vbl (~150 T a VBL) folds pcm_sync, the line events, below it
+    "int:pcm": {"bt_vbl", "pcm_sync", "PCM_ISR"},   # bt_vbl (~150 T a VBL) folds pcm_sync, the line events, below it
     "int:isr": {"isr_vbl", "iv_vert", "sw_arm", "cmd_kick", "band_grow", "cmd_stopg", "isr_rom", "sw_isr_rom",
-                "isr8_rom", "isr8v_rom", "pcm_vbl_go"},
+                "isr8_rom", "isr8v_rom", "pcm_vbl_go", "ISR_RAM", "ISR8_AT", "SW_RAM"},
     "vdp:wait": {"vdp_busy", "vdp_wait"},
     "vdp:jobs": {"feed_step", "vdp_cmd", "outi_b", "band_cut", "pump", "vpoll", "pv_chk", "vram_at", "wrreg",
                  "show_set", "rb_drain"},
@@ -81,6 +81,13 @@ def namer(stem: Path, top: dict[str, str]):
     snd_l = lab(Path(str(stem) + ".snd.labels"), top, 0x8000, 0xA000)
     ram = sorted(set(zip(*lab(Path(str(stem) + ".ram2.labels"), top, 0xC000, 0x10000)))
                  | set(zip(*lab(Path(str(stem) + ".ramx.labels"), top, 0xC000, 0x10000))))
+    # (SPD5) the interrupt code copied into RAM (PCM_ISR CE10h, ISR_RAM, ISR8_AT, SW_RAM): no labels file names it, and
+    # its samples went to the last RAM routine below it (ramx's x_sd_in: 4.2 of its 4.4 ms a tick on map 6)
+    for n in ("PCM_ISR", "ISR_RAM", "ISR8_AT", "SW_RAM"):
+        a = msxprof.equ(Path(str(stem) + ".labels"), n)
+        if a is not None:
+            ram.append((a, n))
+    ram.sort()
     ram_l = ([x for x, _ in ram], [n for _, n in ram])
     far_l = {}
     for k in [""] + [str(n) for n in range(2, 40)]:
