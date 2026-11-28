@@ -134,3 +134,26 @@ after).
   `sp_jobs play ROM MACHINE L MAPS e_r SUFFIX` (tools/gate/spd.tcl), then `tools/spdprof.py OUT STEM e_rN TAG...`.
 - **Lab 61** (msx/isr.asm sfx: a bare `ret`, never shipped): no effect is queued, the bound of S1. The product ROM is
   byte for byte the same (V: SHA-256 6822720a... with and without the hook).
+
+## 7. SPD5: the routine level on mapas 8 and 9 (2026-11-28)
+- **Profile** (V: main 921c12b's code with TAG=93 CHEAT=1 INVULN=1, SPD1's courses on the Expert, a sample every 0.25 ms,
+  calls counted by breakpoints over the same course). Self time, ms a tick on maps 6 / 7, and calls a tick: the effects'
+  ps_refill 6.0 / 5.1 (22, 19) and bt_vbl 3.2 / 2.9; the interrupt code in RAM (PCM_ISR, ISR_RAM, ISR8_AT, SW_RAM) about
+  4.2 / 3.9; ffj_walk 2.7 / 2.8 (0.8, about 12,000 T a call); x_ff_tick 2.7 / 1.8 (1); vdp_busy 2.4 / 2.4 (220, 38 T: the
+  gate-shut path); the music 3.7 / 3.0; vdp_cmd with vdp_cmd_go and vdp_issue 2.2 / 2.7 (7 / 9 commands, about 1,100 T
+  each: LDIR 15 and OTIR 14); isr_vbl 2.2 / 2.0; outi_b 1.6 / 1.7; map8 1.6 / 1.5 (34 calls); sd_meet 1.6 / 1.0;
+  ff_box with ff_near, ff_shots, ff_punch 1.6 / 1.7; sl_ptr 1.3 / 1.3; feed_step 1.2 / 1.1; x_sd_tick 1.2 / 1.0.
+- **The ramx row of 2.3 was mostly interrupts** (V): no labels file names the RAM interrupt code at CE10h-D0FFh, so
+  tools/spdprof.py put its samples under ramx's last routine, x_sd_in (4.2 of its 4.4 ms a tick on map 6). x_sd_in itself
+  takes about 0.2 ms (3-4 calls a tick, its row masks hold 1-4 objects). spdprof now names that code (SPD5); G1's
+  x_sd_in share is that much smaller.
+- **Built (FREE):** the solids' sums without sd_hlc's call (sd_st, sd_show, sd_mark, spk_time: FAR6 +8 bytes) and the
+  fighters' free slot by CPIR with ff_rec inlined (FAR28 +2). Expert mapa 8 94.9 -> 94.0 ms a tick, mapa 9 90.6 -> 89.7,
+  map 4 46.7 -> 46.3, map 5 76.9 -> 77.4 (after its logic parts at tick 88; 60.8 -> 60.9 before); HB-F1XDJ mapa 8
+  89.3 -> 88.6; FS-A1GT mapa 9 36.8 -> 36.5. Before the logic parts at the VDP gates the courses gain 0-0.2 ms (V): the
+  whole-course figures include the courses' drift after the parting (I).
+- **Main's own fault found** (V): on map 6, lift 4's cage (736,1016) is not drawn while the view's top line is at
+  986-1002 (main's ROM, dumps every 5 ticks: ticks 305, 315, 320; SPD5's: 319-333). The gates' dumps every 25 ticks
+  missed it. It needs a step of its own (msx/cagevdp.asm at the view's top edge).
+- What is left in this area is spread thin: no routine above 2.8 ms a tick; the copies' LDIR/OTIR in vdp_cmd_go
+  (about 0.3 ms) and the cages' and lifts' jobs (cg_want, fcg_in, lf_ride, 0.6-1.2 ms each) are the next candidates.
