@@ -10283,3 +10283,14 @@ Hard of 2026-11-14.
   named: the command logger must be armed at boot.
 - **The product's banks changed:** 30h, 3Eh, E7h.
 - **Next, F12c34** (BRIEF_f12c34.md): map 2's unmasked enemy, then map 5's arena box, with a logger armed at boot.
+
+### F12c34 (2026-11-28): two latent faults traced, not fixed; F12c31-F12c33 merged (c7bea38)
+- **The merge:** the product takes round 7's pieces fix, round 8's cage over the dome robots, and checkframe's BU_P.
+- **A command logger armed at boot (V):** l34.tcl. Its watches survive the machine switch.
+- **Map 2 on the Expert (V):** the 15 dumps are a motorcycle ghost in the bitmap, not the pieces.
+  - The bike's VDP job starts one tick earlier with F12c31's timing, and a 34 x 39 ghost stays.
+  - The code is the same on main, so the fault is latent there.
+- **Map 5's arena (V):** stale fills (SX,SY 164,808) on main at ticks 903-909, and a bad copy at tick 1006 on the
+  branch. Both come from the queue's drain; the producer is not named.
+- **Next, F12c35** (BRIEF_f12c35.md): both fixed at their source. Then map 7's last cages, the heads and the strips,
+  then F12d.
