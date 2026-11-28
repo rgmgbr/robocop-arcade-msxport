@@ -288,7 +288,8 @@ INVULN ?=
 # a picture; CAD=1,8,5,1 a tick a picture (the control build)
 CAD ?= 3,8,4,2
 # (UX1a, the user's choices of 2026-11-24) MAG: map 4's magnets, 0 off, 1 on with the chain's links standing still, 2 on
-# with the chain sliding as the arcade's (UX1a's draft: its whole picture each moving tick lags 2-3 ticks, so the
+# with the chain sliding as the arcade's; with 1 or 2 they run on the R800 only, the picture waiting for theirs (TM1:
+# build/archive/m2/pace/tm1.md; 139 of 237 pictures exact, -49 % ticks a second on the FS-A1GT) (UX1a's draft: its whole picture each moving tick lags 2-3 ticks, so the
 # product keeps them off until a cheaper design: build/archive/m2/f8/ux1a.md); PCMAPS: the maps whose scenery pieces are drawn in front of the
 # sprites through their masks (msx/pieces.asm): map 3's stair flights go behind RoboCop, the cheapest way (its 9 banks
 # of strips out of the ROM, no masks, no scan)

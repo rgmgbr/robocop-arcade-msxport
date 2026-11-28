@@ -256,6 +256,7 @@ mv_step14: equ FAR_AT+3        ;   (F7t1f, msx/magvdp.asm) their picture's job's
 mv_tick14: equ FAR_AT+6        ;   their pictures' load at the map's start, a solid's cell under them (sd_meet)
 mv_load14: equ FAR_AT+9
 mv_meet14: equ FAR_AT+12
+mv_hold14: equ FAR_AT+15       ;   (TM1) the R800's picture waits for theirs (msx/magvdp.asm x_mv_hold)
 MG_JOB:    equ 88              ; (F7t1f) map 4's magnets' job (ed_job; FAR5's lv_step sends it to FAR14)
 pc_mask:   equ FAR_AT          ; msx/far7.asm's (FAR7_BANK, F5's b5): map 2's scenery pieces (msx/pieces.asm):
 pc_init:   equ FAR_AT+3        ;   (main's picture) the masks of the set being written; (x_game_init) none held;

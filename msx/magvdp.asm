@@ -83,6 +83,55 @@ x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_l
         pop iy
         pop ix
         ret
+
+; --- (TM1, 2026-11-28) the turbo R's magnets: each picture drawn on its tick
+; The magnets exist only when the R800 runs (msx/frame.asm tk_go calls x_mg_tick on cpu_r8 alone). UX1a's draft (MG_SLIDE)
+; started one job a tick (x_mv_tick), so with the whole picture redrawn at each new y the magnets were drawn 2-3 ticks
+; late. Here msx/frame.asm picture, before show_set, waits while a job runs or a magnet wants one: the jobs one after
+; another (mv_scan, mv_go), the VDP fed between them (feed_step through fx_keep: the ring's columns first, then the
+; job's next command, FAR5's lv_step). It ends when every magnet is drawn at its y, after MH_VBL VBLs, or after MH_TRY
+; refusals (the ring first, or something over its region: lv_obst).
+MH_VBL:    equ 12
+MH_TRY:    equ 64
+x_mv_hold:
+        ld a,(st_map)
+        cp 4
+        ret nz
+        push ix
+        push iy
+        ld a,(vbl_count)
+        ld c,a                  ; (C: the first VBL; B: the refusals left; both on the stack between the calls)
+        ld b,MH_TRY
+mh1:
+        push bc
+        ld a,(ed_job)
+        or a
+        jr nz,mh_feed           ; (a job runs, the magnets' or another object's: the VDP fed on)
+        call mv_scan            ; (none: the magnet lagging most)
+        jr z,mh_end             ; (each drawn at its y: the picture may be shown)
+        call mv_go
+        ld a,(ed_job)
+        or a
+        jr nz,mh_feed           ; (its job started)
+        pop bc                  ; (refused)
+        dec b
+        jr z,mh_out
+        push bc
+mh_feed:
+        ld hl,feed_step
+        call fx_keep
+        pop bc
+        ld a,(vbl_count)
+        sub c
+        cp MH_VBL
+        jr c,mh1
+        jr mh_out
+mh_end:
+        pop bc
+mh_out:
+        pop iy
+        pop ix
+        ret
         if (LAB == 90) | (LAB == 98) | (LAB == 83)
 mv_sdum:                        ; (UX1a2) B = the magnet (mv_scan's): its state as drawn, as mv_go leaves it at its
         ld a,3                  ; job's end; lab 90 (and 83) then the strips' commands (self-copies of their size: the chain's

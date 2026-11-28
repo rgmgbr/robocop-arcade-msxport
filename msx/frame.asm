@@ -42,7 +42,8 @@ tick:                           ; a picture's first tick: NZ held, no tick (V993
         call cam_ready38
         ret nz
 tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 when the pictures are slow;
-        call camera_apply       ; the picture shows the last: msx/game.asm main)
+        call hud_clock          ; the picture shows the last: msx/game.asm main) (TM1: the TIME, a second each 29 ticks)
+        call camera_apply
         call read_input
         call lift_w             ; the lifts (task_1B, before his tick: msx/lift_far.asm)
         call robocop
@@ -51,7 +52,13 @@ tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 whe
         call feed_step
         call en_update          ; the spawn list and the enemy's tick (task_07, task_19)
         if MAGNETS | (LAB == 85) | (LAB == 84)  ; (UX1a: MAGNETS, tools/mkrom.py --mag; F7t1h: lab 84 the magnets without the presses)
-        call mg_w               ; (F7t1e, lab 85) map 4's magnets, after the spawner (msx/magnet.asm)
+        ld a,(cpu_r8)           ; (TM1) the R800 only: on the Z80 machines map 4 has no magnets and plays as before (the
+        or a                    ; user, 2026-11-28: "somente no Turbo-R eles irao existir")
+        jr z,tk_nm
+        ld a,FAR14_BANK         ; (F7t1e, lab 85) map 4's magnets, after the spawner (msx/far14.asm x_mg_tick; fx_far keeps
+        ld hl,mg_tick           ; the bank at A000h, as msx/isr.asm's mg_w did)
+        call fx_far
+tk_nm:
         endif
         call vpoll              ; (b6i: the van's VDP work between the long stages)
         call fo_tick            ; the play-field objects whose picture changed (field.asm)
@@ -75,7 +82,7 @@ picture:                        ; the last tick's picture: RoboCop's composition
         call robo_sprites       ; (it feeds the VDP after the budget and after his upload too)
         ld a,FAR7_BANK          ; (F5's b5) map 2's scenery pieces in front of the sprites: the set's
         call mapa               ; patterns masked where a piece is opaque (msx/pieces.asm)
-        call pc_mask
+        call pc_mask            ; (TM1: on the R800 it waits for map 4's magnets first, msx/pieces.asm x_pc_hold)
         call hud_update
         call feed_step
         if RBV
