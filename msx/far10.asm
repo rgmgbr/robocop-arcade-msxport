@@ -2132,15 +2132,32 @@ smt2:
         ld a,(pv_ly1)           ; (F10b4) no projectile's box drawn (msx/pvdp.asm pv_span's pv_ly1 0, run after each
         or a                    ; slot's bit 15 set; a slot cleared leaves it high: the loop below, as before)
         jr z,smt5
+        call smt_ln             ; (SPD7) L: the cell's line, for the slots' line test below
         ld ix,pv_slot           ; D's projectiles drawn by the VDP: map x (bit 15), first line, lines - 1 (bits 4-7)
         ld b,PV_N
 smt3:
-        push bc
-        ld a,(ix+3)
+        ld a,(ix+3)             ; (SPD7) smt_box's line test first, inline: t = the box's first line - the cell's +
+        inc a                   ; its lines - 1 (modulo 256) meets while under its lines + 15. Only a box whose lines
+        jr z,smt4               ; meet goes through smt_box as before, so every result is the same, A, BC, DE, HL
+        bit 7,(ix+1)            ; and IX at each return included (DE 4 and B 0 after the loop, C as it came; HL is
+        jr z,smt4               ; made again at smt5). Mapa 8's slowest 10 s: 9 slots a call, 360 -> 210 T a box
+        dec a
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
         inc a
-        jr z,smt4
-        bit 7,(ix+1)
-        jr z,smt4
+        ld h,a                  ; (its lines)
+        add a,15
+        ld e,a
+        ld a,(ix+2)
+        sub l
+        add a,h
+        dec a
+        cp e
+        jr nc,smt4              ; (t at or past its lines + 15: smt_box's smt_no)
+        push bc
         ld e,(ix+0)
         ld a,(ix+1)
         and 07Fh
@@ -2155,9 +2172,10 @@ smt3:
         inc a
         ld b,18                 ; (msx/pvdp.asm PV_BW)
         call smt_box
-smt4:
         pop bc
         ret nz
+        call smt_ln             ; (smt_box spent L)
+smt4:
         ld de,4
         add ix,de
         djnz smt3
@@ -2222,4 +2240,12 @@ smt_box:                        ; DE = a box's map x, B its width, C its first p
         ret
 smt_no:
         xor a
+        ret
+smt_ln:                         ; (SPD7) L = the cell's line, cr_row x 16 modulo 256, as smt_box makes it (A spent)
+        ld a,(cr_row)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
         ret

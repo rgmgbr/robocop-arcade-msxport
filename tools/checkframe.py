@@ -108,6 +108,7 @@ from msxscreen import render, split_band  # noqa: E402
 import msxhud  # noqa: E402
 
 VIEW_Y = 34
+FALL_PX = 7                             # a mover's top falling speed, px a tick (en_vy 1792: map 1's bike, FIX33)
 PLAY_H = 200
 _SHOWN: dict = {}     # (UX1b2) the strip as shown, for CHECKFRAME_SHOWN
 PRESS_LAG = 18                  # (F7t3k) map 4's presses: the y drawn may lag the press's by this, the lift's rule
@@ -662,6 +663,14 @@ def main(argv: list[str]) -> int:
         ty = 6 * max(abs(vy) >> 8, 2) + 3 + (16 if vt else 0)
         dx = abs(bpx - want_x)
         dl = min((bline - want_line) & 255, (want_line - bline) & 255)
+        if not vy and vx and 0 < (want_line - bline) & 255 < 128:
+            # (FIX33) a landing within the lag: the object stands (vy 0) and the picture lies above it. The picture is
+            # the place its job was asked at, while the object still fell: map 1's bike at tick 220 (SPD7's c7a, c7b and
+            # main's m0c), drawn where its slot was at tick 215 (x 759, y 462), its job run in ticks 215-220, the slot
+            # landed at 218 after falling 7 px a tick. The lag the x offset shows (dx / |vx| ticks, at most 6, as tx) at
+            # the fall's top speed (FALL_PX: en_vy 1792) bounds the lines; the x test and the other cases stay as they were
+            k = min(6, -(-dx // max(abs(vx) >> 8, 1)))
+            ty = max(ty, k * FALL_PX + 3 + (16 if vt else 0))
         if dx >= tx or dl >= ty:
             mover_bad.append(f"MOVER NOT AT ITS SLOT'S PLACE (picture {bdp} facing {bdf} drawn at map x {bpx}, page line "
                            f"{bline}; its slot's object at {ex},{ey}: map x {want_x}, line {want_line}; speed {vx},{vy})")

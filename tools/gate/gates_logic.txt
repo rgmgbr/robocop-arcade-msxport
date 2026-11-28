@@ -34,3 +34,9 @@ r_walk r_walk2 | clr_vt clr_vl | his frames at the stage's end follow the VBLs (
 # walk stop. Map 5, m7 (M7_ON 1) against main's a1 on the same inputs: with the job's bytes masked, e_n5 runs on to the
 # known gate bm_on (tick 250 of 810) and x_n5 agrees for 302 of 900 ticks (build/archive/m2/f12/f12a6.md)
 FF_REC FF_Q FF_JOB | GC_CMD last_cmd | the fighters' solids job walks as far as the VDP lets it (x_sd_feed)
+# (SPD7, from C1's and SPD5's partings: build/archive/m2/pace/c1.md 2.3, spd5.md "The gate") a solid's cell under the
+# union of a VDP job under way waits a tick (msx/far10.asm sd_meet sets st_edh, FIX23: SPD5's map 7 at tick 56); map 6's
+# cage drawer takes its block's job as the VDP frees (msx/cagevdp.asm: LVD+20, the cage picture's map x in the block, the
+# mask's LVD..LVD+19 being the rest: C1's map 6 at tick 173, after ed_job had parted at 168)
+st_edh | ed_job gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell waits a tick under a VDP job's union (sd_meet, FIX23)
+@LVD+20 @LVD+21 | ed_job @LVD @LVD+1 @LVD+2 @LVD+3 @LVD+4 @LVD+12 @LVD+13 | map 6's cage block takes its job as the VDP frees (x_cg_tick)
