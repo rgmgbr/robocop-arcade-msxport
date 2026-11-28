@@ -197,11 +197,18 @@ dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) maps 5-
         ld a,(st_map)           ; tools/msxbomb.py: pose 0's A and B, pose 1's) into sprite patterns BB_PAT-BB_PAT+3 of
         cp 5                    ; both sets (1F000h set 0, 1E000h set 1, as msx/sprinit_far.asm puts the bullets')
         if M6_ON
-        jr z,$+5                ; (M6b2b: map 6 too)
+        jr z,dbp0               ; (M6b2b: map 6 too)
         cp 6
         endif
-        ret nz                  ; (FIX36b: not map 7, where the up-high slot's pictures of 10-14 entries take 32-41 and
-                                ;   on: test138's replay, picture 18's 10 at 857.2 s)
+        if M7_ON
+        jr z,dbp0
+        cp 7                    ; (FIX39) map 7 too: the up-high slot's pictures of 10-14 entries take 41 and on there
+        endif                   ;   (test138's replay; FIX39b: map 5's too, test139's), so msx/bud_far.asm bb_v7 writes
+        ret nz                  ;   them again in a set it left, and BB_V + the set says they are the ball's
+dbp0:
+        ld a,1
+        ld (BB_V),a
+        ld (BB_V+1),a
         ld a,(sh_8)
         push af
         ld a,BMB_BANK
