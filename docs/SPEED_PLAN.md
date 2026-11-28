@@ -123,6 +123,7 @@ USER: the player sees or hears a difference; the user chooses, from previews or 
 | 12 | **L1: the V9938's camera may lag** (robocop2's LAG_X) | USER (look) | 1-2 on the Expert only | the camera's edge late; medium |
 | 13 | **R6: routine-level rewrites in the sprites' and enemies' code** (SPD6: eb_update's move through HL and DE, 422 -> 290 T a bullet; scan_bands's rows from B, 86 -> 63 T an entry; section 2.4) | FREE | **measured (SPD6)**, Expert: 0.5 / 0.1 / 0.2 / -0.1 / 0.5 (ticks a second 10.54 -> 10.59, 14.02 -> 14.13); HB-F1XDJ map 1 0.4; FS-A1GT map 3 0 | none (pictures exact, the logic the same up to the VDP gates); fixed code -13 B, no RAM |
 | 14 | **R8: the rest of mapas 8 and 9's tick** (SPD8: the dome robots' list passes empty robots and the bursts' "none drawn, none wanted" without the far call, DL cleared three bytes a pass, cg_vel through HL; section 9) | FREE | **measured (SPD8)**, Expert: 1.1 / 1.1 / 0 / 0 / 0, map 5 0 (before the logic parts 0.7 / 0.3, map 5 0.9; ticks a second 12.39 -> 12.56, 13.01 -> 13.19); HB-F1XDJ map 6 0.8; FS-A1GT map 7 0.1; C-BIOS MSX2 map 5 0.3 | none (pictures exact on four machines, the logic the same up to the VDP gates); FAR21 +2 B, FAR23 +80 B, no RAM, fixed code unchanged |
+| 15 | **LZ1: the ceiling lasers' held look on the Z80 machines** (the user's idea, robocop2's BEAM_ANIM=0: a beam shows frame 2 from turning on to turning off; the turbo R animates; section 11) | USER (look; the user asked for it) | **measured (LZ1)**, Expert: 10.3 / 15.3 / 0 / 0 / 0 (ticks a second 12.54 -> 14.40, 12.72 -> 15.79; the lasers' stretches 90.7 -> 73.8 and 86.5 -> 65.1 ms a tick); HB-F1XDJ 9.9 / 11.8 (13.42 -> 15.49, 13.37 -> 15.86); FS-A1GT 0.4 / 0.0 | the beam's shimmer gone on the MSX2 and MSX2+ (the logic, the touch, the sounds the arcade's); FAR28 +38 B, no RAM, fixed code unchanged; the FS-A1GT and map 5 part at known VDP gates (not byte for byte) |
 
 **First five in order of work:** F1, V1, G1 (free, the heaviest maps first), S1 and C1 (previews to the user now, built
 once chosen).
@@ -243,3 +244,29 @@ after).
 - **What is left is not free (V, code and gates_logic.txt):** every per-tick VDP job in these stretches is read by the
   logic (the page build's cam_ready38, the fighters' FF_JOB, the cages' cg_hold, ed_job's sharing, sd_meet's st_edh);
   item D's job runs once a picture already. The rest is the user's: P1 (shots every other picture), the caps, L1.
+
+## 11. LZ1: the ceiling lasers' held look on the MSX2 and the MSX2+ (2026-11-28; report build/archive/m2/pace/lz1.md)
+- **The user's idea** (2026-11-28): the laser as one held picture on the MSX2 and the MSX2+, as robocop2's beams
+  (BEAM_ANIM=0); the turbo R keeps the animation.
+- **Built** (msx/fighters.inc, FAR28 +38 B): on the Z80 machines (cpu_r8 0) ff_pic's compare shows a laser's beam frames
+  2-5 as LA_HOLD (frame 2), so its cells are drawn once as the beam turns on and kept till it turns off; its steps 2-12
+  ask for no compare. Its logic is the arcade's: FS_FR, the cycle, the touch, the points, the sounds (V: FF_S compared).
+  Frame 2 is the nearest to the arcade's look over the lit period (mean dE76 33.3; frames 5 / 4 / 3: 37.0 / 39.4 / 40.7;
+  the palette as it is, colour rule A). tools/checkframe.py fails a Z80 dump whose pages show a laser in frames 3-5.
+- **Measured** (V: SPD1's courses e_r6, e_r7 replayed on main's TB139 a1c and lz1's l1c), ms a tick before -> after:
+
+| | Expert mapa 8 | Expert mapa 9 | HB-F1XDJ mapa 8 | HB-F1XDJ mapa 9 | FS-A1GT mapa 8 / 9 |
+|---|---|---|---|---|---|
+| whole course | 79.7 -> 69.4 | 78.6 -> 63.3 | 74.5 -> 64.6 | 74.8 -> 63.0 | 37.5 -> 37.1 / 35.0 -> 35.0 |
+| ticks a second | 12.54 -> 14.40 | 12.72 -> 15.79 | 13.42 -> 15.49 | 13.37 -> 15.86 | - |
+| the lasers' stretches | 90.7 -> 73.8 | 86.5 -> 65.1 | 85.6 -> 68.8 | 81.9 -> 64.9 | - |
+| slowest 10 s | 139.0 -> 129.8 | 84.2 -> 63.1 | 101.0 -> 88.5 | 86.3 -> 73.2 | - |
+- **Where the frame steps cost** (Expert, maps 6 / 7, ms a tick): the fighters' stream 3.3 of 13.5 / 4.3 of 11.4 (24 % /
+  38 %), the VDP jobs' Z80 side 2.5 of 15.0 / 4.8 of 16.5, the polling 0.6 / 1.7, sd_meet 0.8 / 0.9, the banks 0.7 / 0.8;
+  the VDP busy 13.5 % -> 12.7 % / 9.3 % -> 4.8 %.
+- **The gate:** pictures exact on SPD1's courses (Expert 290/290, HB-F1XDJ 289/289, FS-A1GT 290/290) and maps 1, 3, 4, 5
+  (171/171); sprlines PASS; the logic the same up to the first beam's frame step on the Z80 machines (maps 1, 3, 4 the
+  same over every tick and byte for byte); the FS-A1GT (ticks 130 and 100) and map 5 (tick 168) part at known VDP gates:
+  the new tests' cycles move the fighters' job against the VDP, so those dumps are not byte for byte main's. TB139's r9
+  and r8 courses: lz1.md.
+
