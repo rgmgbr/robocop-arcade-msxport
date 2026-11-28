@@ -1986,7 +1986,11 @@ dcl_no:
         or a
         ret
 dls_cb:                         ; 3: the V9938's page being built (none while its build is parked before the item's lines:
-        ld a,(DL_A)             ; its bands to come copy them from the page shown; msx/far17.asm's rule)
+        if M7_ON                ;   its bands to come copy them from the page shown; msx/far17.asm's rule)
+        call dl_cg7             ; (F12c27) map 7: first the cages in front of the item (NZ: a command issued)
+        ret nz
+        endif
+        ld a,(DL_A)
         or a
         jr nz,dcb_x
         inc a
@@ -2518,6 +2522,11 @@ dob6a:
         call rg_meet
         jr nz,dob6y
 dob6c:
+        if M7_ON                ; (F12c27) map 7: an item over a drawn cage's box goes on; dl_cg7 draws the cage over it
+        ld a,(st_map)           ;   (the job's union under way above still holds it: one job's length)
+        cp 7
+        jr z,dob6g
+        endif
         ld iy,LVD
         call rg_meet
         jr nz,dob6y
@@ -2643,6 +2652,354 @@ dcgm_n:
 dcgm_y:
         pop iy
         pop ix
+        ret
+        endif
+        if M7_ON
+dl_cg7:                         ; (F12c27) map 7, phase 3's start (DL_B its state: bits 2-3 the block LVD, CG2, CG3, CG4; bits 0-1
+        ld a,(st_map)           ;   the part): for each cage block whose box drawn meets the item, the scratch's overlap
+        cp 7                    ;   into the block's cache (HMMM: the map cells and robots under the cage, so its next job
+        jr nz,dcg_no            ;   restores them), then the cage's picture over the scratch (LMMM TIMP): both copies show
+        push ix                 ;   the cage in front of the dome robots, as the arcade's (REA: draw_1c fills list 1, which
+        call dcg_go             ;   sprites_build copies before the lifts' $FFB61E). NZ: a command issued; Z: none left
+        pop ix
+        ret
+dcg_no:
+        xor a
+        ret
+dcg_go:
+        ld a,(DL_B)
+        cp 16                   ; (F12c29: four blocks)
+        jr nc,dcg_no
+        rrca
+        rrca
+        and 3
+        ld ix,LVD
+        jr z,dcg1
+        ld ix,CG2
+        dec a
+        jr z,dcg1
+        ld ix,CG3
+        dec a
+        jr z,dcg1
+        ld ix,CG4
+dcg1:
+        ld a,(DL_B)             ; (F12c28) the cache's parts (0, 1) take the overlap with the item's copy only (dcg_cut):
+        and 3                   ;   where dl_cut cuts the copy (the page's columns, the ring's rows) the page keeps what it
+        cp 2                    ;   shows, and so must the cache, or the cage's next job shows a robot never drawn there
+        jr nc,dcg1p             ;   (lift 6's x 45-49). The picture (2) goes over the whole overlap in the scratch
+        or a                    ; (F12c29) part 0: a box drawn that misses the item's whole rectangle misses its copy
+        jr nz,dcg1q             ;   too: the next block at once, without dl_cut (dcg_box: the cheap test)
+        call dcg_box
+        jr nc,dcg_nb
+dcg1q:
+        call dcg_cut
+        jr c,dcg1c
+        ld a,(DL_B)             ; (none of the copy in the box: the picture)
+        or 3
+        dec a
+        ld (DL_B),a
+dcg1p:
+        call dcg_box            ; C: the overlap (SBT: its first map x (word), width, first row in the item, first row
+        jr nc,dcg_nb            ;   in the box, rows)
+        jp dcg_p
+dcg1c:
+        ld a,(DL_B)
+        and 3
+        jr z,dcg_c0
+        jp dcg_c1
+dcg_nb:                         ; (the next block)
+        ld a,(DL_B)
+        or 3
+        inc a
+        ld (DL_B),a
+        jr dcg_go
+dcg_c0:                         ; the cache: the overlap's rows from its ring line (one copy, or to the ring's end)
+        call dcg_line
+        ld e,a
+        ld a,(SBT+5)
+        ld d,a
+        add a,e
+        cp CG_RN+1
+        ld c,0
+        ld b,2
+        jr c,dcg_cc
+        ld a,CG_RN
+        sub e
+        ld d,a
+        ld b,1
+        jr dcg_cc
+dcg_c1:                         ; the rest from the ring's line 0
+        call dcg_line
+        ld e,a
+        ld a,CG_RN
+        sub e
+        ld c,a
+        ld a,(SBT+5)
+        sub c
+        ld d,a
+        ld e,0
+        ld b,2
+dcg_cc:                         ; E = the cache's ring line, D = the rows, C = the overlap's rows before them, B = the next part
+        ld a,(DL_B)
+        and 0Ch
+        or b
+        ld (DL_B),a
+        ld a,d
+        ld (cmd_p+10),a         ; NY
+        ld l,e
+        ld h,0
+        ld de,CG_CY
+        add hl,de
+        ld (cmd_p+6),hl         ; DY: the cache's line
+        ld a,(SBT+3)
+        add a,c
+        ld l,a
+        ld h,0
+        ld de,RJ_VY6
+        add hl,de
+        ld (cmd_p+2),hl         ; SY: the scratch's line
+        ld hl,(SBT)
+        call dcg_sx
+        ld (cmd_p),a            ; SX: the scratch's column
+        ld hl,(SBT)             ; DX: the block's cache x + the overlap's column in the box drawn
+        ld e,(ix+0)
+        ld d,(ix+1)
+        or a
+        sbc hl,de
+        ld c,l
+        ld a,(ix+12)
+        ld b,CG_CX1
+        rlca
+        jr nc,dcg_x6
+        rlca                    ; (F12c29) bits 7 and 6: CG4's cache, CG_CX3
+        jr nc,dcg_cx
+        ld b,CG_CX3
+        jr dcg_cx
+dcg_x6:
+        ld b,CG_CX2
+        rlca
+        jr c,dcg_cx
+        ld b,CG_CX0
+dcg_cx:
+        ld a,b
+        add a,c
+        ld (cmd_p+4),a
+        ld a,(SBT+2)
+        ld (cmd_p+8),a          ; NX
+        ld a,0D0h               ; (HMMM)
+dcg_cmd:
+        call sb_go
+        or 1
+        ret
+dcg_p:                          ; the picture over the overlap (LMMM TIMP), its columns cut to the picture's 32: its column 0
+        ld a,(DL_B)             ;   at the lift's x - 271 (map x; lift slot k's x at LF_RAM + 14 k + 2)
+        and 0Ch
+        add a,4
+        ld (DL_B),a
+        ld a,(ix+12)
+        and 15
+        ld l,a
+        ld h,0
+        ld e,l
+        ld d,h
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,de
+        add hl,hl
+        ld de,LF_RAM+2
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,-271
+        add hl,de
+        ld (SBU),hl             ; (its column 0's map x; SBU is free before dl_cut)
+        ld de,(SBT)
+        call dcg_max            ; HL = its first x
+        ld (SBU+2),hl
+        ld de,(SBU)
+        or a
+        sbc hl,de
+        ld a,l
+        ld (cmd_p),a            ; SX: the picture's column
+        ld hl,(SBU)
+        ld de,32
+        add hl,de
+        ex de,hl
+        ld hl,(SBT)
+        ld a,(SBT+2)
+        add a,l
+        ld l,a
+        jr nc,dcg_p1
+        inc h
+dcg_p1:
+        call dcg_min            ; HL = its past last
+        ld de,(SBU+2)
+        or a
+        sbc hl,de
+        ld a,h
+        or a
+        jp nz,dcg_go            ; (none of the picture: the next block)
+        ld a,l
+        or a
+        jp z,dcg_go
+        ld (cmd_p+8),a          ; NX
+        ld hl,(SBU+2)
+        call dcg_sx
+        ld (cmd_p+4),a          ; DX: the scratch's column
+        ld a,(SBT+3)
+        ld l,a
+        ld h,0
+        ld de,RJ_VY6
+        add hl,de
+        ld (cmd_p+6),hl         ; DY: the scratch's line
+        ld a,(iy+4)             ; SY: CG_PY + its row: the item's page line + its first row less the row 0's line
+        ld hl,SBT+3
+        add a,(hl)
+        sub (ix+10)
+        ld l,a
+        ld h,0
+        ld de,CG_PY
+        add hl,de
+        ld (cmd_p+2),hl
+        ld a,(SBT+5)
+        ld (cmd_p+10),a         ; NY
+        ld a,098h               ; (LMMM TIMP)
+        jp dcg_cmd
+dcg_sx:                         ; HL = a map x: A = its column in the scratch (DS_X + x - the item's x0)
+        ld e,(iy+0)
+        ld d,(iy+1)
+        or a
+        sbc hl,de
+        ld a,l
+        add a,DS_X
+        ret
+dcg_line:                       ; A = the cache's ring line of the overlap's first row: (+11 + its first row in the box) mod CG_RN
+        ld a,(ix+11)
+        ld hl,SBT+4
+        add a,(hl)
+dcgl1:
+        cp CG_RN
+        ret c
+        sub CG_RN
+        jr dcgl1
+dcg_max:                        ; HL = the greater of HL and DE (signed)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret p
+        ex de,hl
+        ret
+dcg_min:                        ; HL = the smaller
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        ret m
+        ex de,hl
+        ret
+dcg_cut:                        ; (F12c28) C when the block IX's box meets the item IY's copy (dl_cut: SBU its map x, width,
+        push ix                 ;   x in the scratch, first page line, lines, first line in the scratch): SBT as dcg_box's
+        call dl_cut             ;   for that part, its first row counted in the item's scratch (+ SBU+6); NC when none
+        pop ix
+        ret nc
+        push iy
+        ld a,(SBU+4)
+        ld e,a
+        ld a,(SBU+2)
+        ld c,a
+        ld a,(SBU+5)
+        ld b,a
+        ld hl,(SBU)
+        push de                 ; (+4: the copy's first line)
+        push bc                 ; (+2: its width, +3: its lines)
+        push hl                 ; (+0: its map x)
+        ld iy,0
+        add iy,sp
+        call dcg_box
+        pop hl
+        pop bc
+        pop de
+        pop iy
+        ret nc
+        ld a,(SBU+6)
+        ld hl,SBT+3
+        add a,(hl)
+        ld (hl),a
+        scf
+        ret
+dcg_box:                        ; IX -> a cage block, IY -> the item: C when its box drawn meets the item (SBT set), else NC
+        ld a,(ix+3)
+        or a
+        ret z
+        ld l,(iy+0)
+        ld h,(iy+1)
+        ld e,(ix+0)
+        ld d,(ix+1)
+        call dcg_max
+        ld (SBT),hl             ; (its first x)
+        ld l,(iy+0)
+        ld h,(iy+1)
+        ld e,(iy+2)
+        ld d,0
+        add hl,de
+        push hl
+        ld l,(ix+0)
+        ld h,(ix+1)
+        ld e,(ix+3)
+        add hl,de
+        pop de
+        call dcg_min
+        ld de,(SBT)
+        or a
+        sbc hl,de
+        jp m,dcb_nn
+        ld a,h
+        or a
+        jr nz,dcb_nn
+        ld a,l
+        or a
+        jr z,dcb_nn
+        ld (SBT+2),a            ; (its width)
+        ld a,(ix+2)             ; the box's first line less the item's (lines modulo 256)
+        sub (iy+4)
+        cp (iy+3)
+        jr nc,dcb_ab
+        ld (SBT+3),a            ; (below: from the box's row 0, the item's row d)
+        ld c,a
+        ld a,(iy+3)
+        sub c
+        cp (ix+4)
+        jr c,dcb_r1
+        ld a,(ix+4)
+dcb_r1:
+        ld (SBT+5),a
+        xor a
+        ld (SBT+4),a
+        scf
+        ret
+dcb_ab:
+        ld a,(iy+4)             ; (above: from the item's row 0, the box's row d)
+        sub (ix+2)
+        cp (ix+4)
+        jr nc,dcb_nn
+        ld (SBT+4),a
+        ld c,a
+        ld a,(ix+4)
+        sub c
+        cp (iy+3)
+        jr c,dcb_r2
+        ld a,(iy+3)
+dcb_r2:
+        ld (SBT+5),a
+        xor a
+        ld (SBT+3),a
+        scf
+        ret
+dcb_nn:
+        or a
         ret
         endif
 rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their count first; DE spent)

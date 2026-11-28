@@ -465,6 +465,7 @@ LVD:       equ LF_RAM+98       ; C162h (F7b, msx/liftvdp.asm): the lift's pictur
 CG3:       equ 0CB8Eh          ; (F12c21) map 7's third cage block, CB8Eh-CB9Bh: CG2's layout (msx/cagevdp.asm)
 CG_HLD:    equ CG3+5           ;   (+5) 1: the ridden lift's up move waits for its cage this tick, 2 its down move (lfg)
 CG_HCN:    equ CG3+6           ;   (+6) the ticks in a row it has waited
+CG4:       equ 0CB9Ch          ; (F12c29) map 7's fourth cage block, CB9Ch-CBA9h: CG2's layout (msx/cagevdp.asm), its cache CG_CX3
 CG_RT:     equ CG3+7           ;   (+7) (F12c26) 1: the last cage job started was the ridden lift's (cagevdp.asm cg_turn)
 CG2:       equ 0CB80h          ;   CG2's job over its flags: the cage of e_ch_m7, F12a): (F12c14) CB80h-CB8Dh, after the
         else                    ;   robots' DL_END (msx/rbjob.inc checks), before the flip list's vf_dn (the check after
@@ -1057,7 +1058,7 @@ VF_DN:     equ 8                ;   from the page shown before the van's flip (v
         error "msx/ram.inc: the solids' state past C1FFh, or their tables past BITREV"
         endif
         if M7_ON                ; (F12c14) the list is live on maps 2-5 and 7 (each job's vf_job: tools/ramlint.py OWN_NAME)
-        if (CG2+14 > CG3) | (CG3+14 > vf_dn)
+        if (CG2+14 > CG3) | (CG3+14 > CG4) | (CG4+14 > vf_dn)
         error "msx/ram.inc: maps 6-7's cage blocks CG2-CG3 over each other or under the page-flip sync's list (vf_dn, VF_DL)"
         endif
         endif
