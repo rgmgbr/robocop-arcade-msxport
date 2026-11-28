@@ -29,7 +29,7 @@ MG_DROP:   equ 16              ; the records' +$1A
         error "msx/magnet.asm: the magnets' slots reach the lift's picture (LVD)"
         endif
 
-x_mg_tick:                      ; (msx/isr.asm mg_w, msx/frame.asm after en_update) map 4's magnets
+x_mg_tick:                      ; (msx/frame.asm after en_update, the R800 only: TM1) map 4's magnets
         ld a,(st_map)
         cp 4
         ret nz
