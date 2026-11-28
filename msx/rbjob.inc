@@ -1027,6 +1027,12 @@ sb_min:                         ; HL = min(HL, DE), signed (DE kept)
         ret
 
 ; --- (RD2) the list (rd1.md 8 step 1): built at the robots' tick's end, a command a call at the pump and feed_step
+        if (DL_END-DL)-(DL_END-DL)/3*3
+        error "msx/rbjob.inc: DL's bytes are not a multiple of 3 (dl_build's clear, SPD8)"
+        endif
+        if ((DL&255)+(DL_END-DL)-1)/256
+        error "msx/rbjob.inc: DL crosses a 256-byte page (dl_build's clear adds to L only, SPD8)"
+        endif
 dl_build:                       ; each robot whose picture wanted differs from the one drawn, or whose drawn picture lacks
         ld a,(RJ_CH)            ; cells the page now holds (sb_stale); none while a list is under way. (RD3b) Another job
         or a                    ; holding the channel no longer stops it: the list waits for that job's end (msx/ed209.asm
@@ -1035,15 +1041,41 @@ dl_build:                       ; each robot whose picture wanted differs from t
                                 ;   rule kept the robots up to 71 ticks late): the row job is served before its commands
                                 ;   (x_rb_step's rb_rows), its copies are cut to the ring's rows (dl_rcut) and a box the
                                 ;   rows bring in is redrawn (sb_stale)
-        ld hl,DL
-        ld b,DL_END-DL          ; (BM3b: the items too, so that a robot's +7 names no burst)
+        ld hl,DL                ; (SPD8: A = 0 here; three bytes a pass, L only: DL lies within a page, below)
+        ld b,0+(DL_END-DL)/3    ; (BM3b: the items too, so that a robot's +7 names no burst)
 dlb0:
-        ld (hl),0
-        inc hl
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
+        ld (hl),a
+        inc l
         djnz dlb0
         xor a
 dlb1:
         ld (DL_K),a
+        ld e,a                  ; (SPD8) a robot with no picture drawn and none wanted is passed over here, from
+        add a,a                 ;   SB_D and SB_W's x words (FFFFh: none), as sb_same's "both none" and then
+        add a,a                 ;   sb_stale's "none drawn" passed it: 156 T against 383
+        add a,e
+        ld e,a
+        ld d,0
+        ld hl,SB_D
+        add hl,de
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        jr nz,dlb1s
+        ld hl,SB_W
+        add hl,de
+        ld a,(hl)
+        inc hl
+        and (hl)
+        inc a
+        jr z,dlb_nx
+dlb1s:
+        ld a,(DL_K)
         call sb_ents            ; IX -> drawn, IY -> wanted
         call sb_same
         jr nz,dlb2
@@ -1118,6 +1150,32 @@ dl_bu:                          ; (BM3b) each bomb's burst whose pose wanted dif
 dbu1:
         push bc
         push de
+        ld a,(BU_LD)            ; (SPD8) bu_want's "none drawn, none wanted" told here without the far call (about
+        or a                    ;   210 T against 520): the strip loaded (BU_LD), the burst's slot no bomb (its +0
+        jr z,dbu_f              ;   not DBM_T), no pose drawn (BU_P's low nibble 0); BU_P's byte 0 and Z, as
+        ld a,c                  ;   bu_want leaves them
+        add a,a
+        add a,dbm_sl23&255
+        ld l,a
+        ld a,0
+        adc a,dbm_sl23>>8
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld a,(hl)
+        cp DBM_T
+        jr z,dbu_f
+        ld hl,BU_P
+        ld b,0
+        add hl,bc
+        ld a,(hl)
+        and 15
+        jr nz,dbu_f
+        ld (hl),a
+        jr dbu2
+dbu_f:
         ld a,FAR27_BANK
         ld hl,bu_want27
         call fx_far
@@ -1143,6 +1201,11 @@ dbu2:
         cp DBM_N
         jr c,dbu1
         ret
+dbm_sl23:                       ; (SPD8) msx/far27.asm's dbm_sl, the bombs' own slots, for dl_bu's test
+        dw DBM_S0,DBM_S1,DBM_S2,DBM_S3
+        if DBM_N != 4
+        error "msx/rbjob.inc: dbm_sl23 lists 4 slots"
+        endif
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
         if M6_ON
         ld a,(st_map)           ; (M6b2b) map 6's: the cages

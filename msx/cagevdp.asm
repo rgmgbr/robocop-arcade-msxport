@@ -423,37 +423,48 @@ cg_vel:                         ; CG_T + 1; each lift's move since the last tick
         or a
         ret z
         ld b,a
-        ld iy,LF_RAM
-        ld hl,CG_V
+        push ix                 ; (SPD8) HL walks the records (y at +4, the last tick's at +12), IX CG_V: 195 T a
+        ld hl,LF_RAM+4          ;   lift against 278 with IY (IY and C no longer taken, IX kept)
+        ld ix,CG_V
 cgv1:
-        push hl
-        ld l,(iy+4)
-        ld h,(iy+5)
-        ld e,(iy+12)
-        ld d,(iy+13)
-        ld (iy+12),l
-        ld (iy+13),h
-        or a
-        sbc hl,de
-        ld de,8
-        add hl,de
-        ld a,h
-        or a
-        jr nz,cgv0
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = y
         ld a,l
-        cp 17
-        jr nc,cgv0
-        sub 8
-        jr cgv2
+        add a,7
+        ld l,a
+        jr nc,cgv3
+        inc h
+cgv3:
+        ld a,e                  ; A:E = y - the last tick's y, and the last tick's = y
+        sub (hl)
+        ld (hl),e
+        ld e,a
+        inc hl
+        ld a,d
+        sbc a,(hl)
+        ld (hl),d
+        or a                    ; a move of -8 to 8 kept (y - last + 8 within 0-16, as before), else 0
+        jr z,cgv4
+        inc a
+        jr nz,cgv0
+        ld a,e                  ; (-256 to -1: -8 to -1 kept)
+        cp 0F8h
+        jr nc,cgv2
+        jr cgv0
+cgv4:
+        ld a,e                  ; (0 to 255: 0 to 8 kept)
+        cp 9
+        jr c,cgv2
 cgv0:
         xor a
 cgv2:
-        pop hl
-        ld (hl),a
-        inc hl
-        ld de,14                ; (LF_LEN, msx/lift_far.asm)
-        add iy,de
+        ld (ix+0),a
+        inc ix
+        ld de,5                 ; (+13 to the next record's +4: LF_LEN 14, msx/lift_far.asm)
+        add hl,de
         djnz cgv1
+        pop ix
         ret
 
 cg_ema:                         ; HL -> a mean x 4, A = a sample: M - M/4 + A
