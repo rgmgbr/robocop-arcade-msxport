@@ -209,6 +209,7 @@ def rdb_b(prefix: str, lab: dict, name: str) -> int:
 FF_ROWS: list = []      # (F10b) solids_of's fixed fighters' lowest rows
 FF_TYPES: list = []     # (M6b4b) and their types: the laser's place by its cell (tools/levelprops.py fighter_place)
 FF_SH: list = []        # (F10b) their states on the pages (FF_SH in the dump's .ramc)
+LA_BAD: list = []       # (LZ1) a ceiling laser not in its held look on a Z80 machine
 
 
 def solid_tile(objs, cell, states) -> int:
@@ -436,6 +437,15 @@ def main(argv: list[str]) -> int:
                 # job starts while it runs): it has ended, the pages show FF_MP; msx/far23.asm ff_pic copies
                 # FF_MP into FF_SH only at a later tick with no job under way (a4's failing pictures: F10b3)
                 FF_SH[:] = [ffb[ffm - ffo + ffs * k] for k in range(len(FF_ROWS))]
+            LA_BAD.clear()
+            if "LA_HOLD" in lab and "cpu_r8" in lab and not ram_b("cpu_r8"):
+                # (LZ1) the ceiling laser's held look on the Z80 machines (msx/fighters.inc ffc2): the pages show its
+                # beam in frame LA_HOLD alone (0 none, 1 the emitter); the turbo R's R800 draws every frame 2-5
+                held = lab["LA_HOLD"]
+                bad = [(k, s) for k, s in enumerate(FF_SH) if FF_TYPES[k] == 0x18 and s > 1 and s != held]
+                if bad:
+                    LA_BAD.append(f"LASER NOT HELD: (record, frame) {bad} on the pages, the Z80 machines' held look "
+                                  f"keeps frame {held}")
         sol_cells = [(c[0], c[1], solid_tile(sol[0], c, sol_sh)) for c in sol[1]]
     # (F5x) the redrawn object's cells (cr_jk - 1, until F5x unchecked): each must show its tile in the state on the
     # pages (SDO_SH) or in the state the job draws (cr_jst), whichever the picture's pixels match more; the one under
@@ -443,6 +453,8 @@ def main(argv: list[str]) -> int:
     # LAG_TICKS ticks (cr_tk - sd_jt, the dump's .ramx) is a fault. And a cell's part put into the mover's cache whose
     # picture is not yet drawn again (sd_mrq, msx/mcell_far.asm): the solids' cells under the box drawn unchecked.
     sol_bad, jk_skip, jk_pend, jk_note = [], [], None, ""
+    sol_bad += LA_BAD                           # (LZ1)
+    LA_BAD.clear()
     rxp = Path(prefix + ".ramx")
     rxb = rxp.read_bytes() if rxp.exists() else None
     if sol_sh is not None and rxb is not None and "sd_mrq" in lab and rxb[lab["sd_mrq"] - 0xC500] \
