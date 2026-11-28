@@ -548,15 +548,6 @@ far_go:                         ; (the same, A = the bank: the map's type bank's
         ld a,FAR2_BANK
         jp mapa
 
-        if MAGNETS | (LAB == 85) | (LAB == 84)  ; (UX1a: MAGNETS, tools/mkrom.py --mag; F7t1h: lab 84 the magnets without the presses)
-mg_w:                           ; (F7t1e, lab 85: their picture not drawn yet; msx/frame.asm after en_update) map 4's
-        ld a,(sh_a)             ; magnets (msx/far14.asm x_mg_tick), the bank at A000h kept (f4_keep's way)
-        push af
-        ld a,FAR14_BANK
-        call mapa
-        ld hl,mg_tick
-        jr fk_go
-        endif
         if M6_ON
 b6_spg:                         ; (M6c3c) the split's refill call (msx/isrfar.asm isr_rom, isr8v_rom), pointed here in their
         call pcm_split_go       ; RAM copy at map 6's spawn on the V9958 (msx/boss6.asm b6_isrp; FAR2 has no room): then

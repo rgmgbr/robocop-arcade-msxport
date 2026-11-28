@@ -5,7 +5,11 @@
 ; pieces' blob) and leaves it so: its caller (msx/frame.asm picture) needs nothing there. The MSX Pico+ rule (B800h-BFFFh) holds: the bank's code ends far below B800h.
         include "main_labels.inc"
         org FAR_AT
+        if MAGNETS
+j_pc_mask:   jp x_pc_hold        ; (TM1: the R800's wait for the magnets, then x_pc_mask)
+        else
 j_pc_mask:   jp x_pc_mask        ; (main's picture) the set being written: its patterns masked by the pieces
+        endif
 j_pc_init:   jp x_pc_init        ; (x_game_init, maps 2-7, through far_go) no set holds masks
 j_bk2_ai:    jp x_bk2            ; (b5b: msx/isr.asm bk_ai_x) the motorcycle's tick in maps 2-7
 j_scr_init7: jp screen_init      ; (b6v: x_game_init, FAR2, through the fixed code's far_go) the screen's set-up,
