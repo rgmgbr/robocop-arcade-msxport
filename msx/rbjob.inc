@@ -2524,6 +2524,15 @@ dob6c:
         ld iy,CG2
         call rg_meet
         jr nz,dob6y
+        if M7_ON                ; (F12c24) map 7: CG3's box drawn too (F12c21's third block; on map 6 CG3 holds no box)
+        ld a,(st_map)
+        cp 7
+        jr nz,dob6g
+        ld iy,CG3
+        call rg_meet
+        jr nz,dob6y
+dob6g:
+        endif
         ld a,(ED_PH)            ; (M6S2h) the crates' explosion (msx/boom.asm: bm_on 2-3, its box at ED_PH+3 and +5,
         or a                    ; BM_W x BM_H; while ED-209 has not come), as lv_obst's rule on the other maps: the
         jr nz,dob6x             ; item waits. Before, a robot's copies went over its pictures (the Expert's x 126-133)
@@ -2594,6 +2603,46 @@ rgm_n:
         ret
 rgm_y:
         or 1
+        ret
+dl_cgm:                         ; (F12c24: msx/cagevdp.asm cg_job, through fx_far) maps 6-7: NZ when the cage job's union
+        ld a,(RJ_CH)            ;   (LVD+5: map x word, page line, width, lines) meets an item of the list under way not yet
+        or a                    ;   copied: DL_I's (any phase: its window, its scratch, its copies) and the ones after it.
+        ret z                   ;   F12c23: an item composed from the window, a cage drawn there, then the item's copy over
+        push ix                 ;   it (the Expert's box at x 17-33). With dl_ob6 at the build the two keep their order:
+        push iy                 ;   no item is built over a cage drawn or a cage job under way, and no cage job starts over
+        ld a,(DL_I)             ;   an item not yet copied
+dcgm1:
+        ld hl,DL_N
+        cp (hl)
+        jr nc,dcgm_n
+        push af
+        call dl_pa              ; IY -> the item A
+        ld l,(iy+0)             ; (the item in rg_meet's layout at RG6+6, dl_ob6's: x word, page line, width, lines)
+        ld h,(iy+1)
+        bit 7,h
+        jr z,dcgm2
+        ld hl,0
+dcgm2:
+        ld (RG6+6),hl
+        ld a,(iy+4)
+        ld (RG6+8),a
+        ld a,(iy+2)
+        ld (RG6+9),a
+        ld a,(iy+3)
+        ld (RG6+10),a
+        ld ix,RG6+6
+        ld iy,LVD+5
+        call rg_meet
+        pop bc                  ; (B = the item; the flags kept)
+        jr nz,dcgm_y
+        ld a,b
+        inc a
+        jr dcgm1
+dcgm_n:
+        xor a
+dcgm_y:
+        pop iy
+        pop ix
         ret
         endif
 rj_pl:                          ; A = a picture 0-12: HL -> its pieces (their count first; DE spent)
