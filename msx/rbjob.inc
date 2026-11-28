@@ -2655,7 +2655,7 @@ dcgm_y:
         ret
         endif
         if M7_ON
-dl_cg7:                         ; (F12c27) map 7, phase 3's start (DL_B its state: bits 2-3 the block LVD, CG2, CG3; bits 0-1
+dl_cg7:                         ; (F12c27) map 7, phase 3's start (DL_B its state: bits 2-3 the block LVD, CG2, CG3, CG4; bits 0-1
         ld a,(st_map)           ;   the part): for each cage block whose box drawn meets the item, the scratch's overlap
         cp 7                    ;   into the block's cache (HMMM: the map cells and robots under the cage, so its next job
         jr nz,dcg_no            ;   restores them), then the cage's picture over the scratch (LMMM TIMP): both copies show
@@ -2668,7 +2668,7 @@ dcg_no:
         ret
 dcg_go:
         ld a,(DL_B)
-        cp 12
+        cp 16                   ; (F12c29: four blocks)
         jr nc,dcg_no
         rrca
         rrca
@@ -2679,11 +2679,19 @@ dcg_go:
         dec a
         jr z,dcg1
         ld ix,CG3
+        dec a
+        jr z,dcg1
+        ld ix,CG4
 dcg1:
         ld a,(DL_B)             ; (F12c28) the cache's parts (0, 1) take the overlap with the item's copy only (dcg_cut):
         and 3                   ;   where dl_cut cuts the copy (the page's columns, the ring's rows) the page keeps what it
         cp 2                    ;   shows, and so must the cache, or the cage's next job shows a robot never drawn there
         jr nc,dcg1p             ;   (lift 6's x 45-49). The picture (2) goes over the whole overlap in the scratch
+        or a                    ; (F12c29) part 0: a box drawn that misses the item's whole rectangle misses its copy
+        jr nz,dcg1q             ;   too: the next block at once, without dl_cut (dcg_box: the cheap test)
+        call dcg_box
+        jr nc,dcg_nb
+dcg1q:
         call dcg_cut
         jr c,dcg1c
         ld a,(DL_B)             ; (none of the copy in the box: the picture)
@@ -2762,7 +2770,12 @@ dcg_cc:                         ; E = the cache's ring line, D = the rows, C = t
         ld a,(ix+12)
         ld b,CG_CX1
         rlca
-        jr c,dcg_cx
+        jr nc,dcg_x6
+        rlca                    ; (F12c29) bits 7 and 6: CG4's cache, CG_CX3
+        jr nc,dcg_cx
+        ld b,CG_CX3
+        jr dcg_cx
+dcg_x6:
         ld b,CG_CX2
         rlca
         jr c,dcg_cx
