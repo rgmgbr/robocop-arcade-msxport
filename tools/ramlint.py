@@ -156,6 +156,7 @@ GUARDED = {
     "LVD": _MAPS27 + "msx/field.asm df_meet reads it behind LV_ANY (0 on map 1)",
     "H_BLK": _MAPS27 + "msx/field.asm df_meet reads it behind DF_ANY (0 on map 1)",
     "PAL_RAM": _MAPS27 + "msx/isr.asm pc_fuse (map 2-7's pieces, FAR7) and msx/obj01.asm ow2 (the solids) only",
+    "CG_HLD": "map 7's (CG3+5): msx/field.asm fo_jmeet reads it behind st_map 7 (cp 7 / jr nz), FIX33",
 }
 
 # The overlaps read and found to be by design: {frozenset of the two names (or name and table)}: reason

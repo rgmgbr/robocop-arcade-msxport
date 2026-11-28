@@ -322,6 +322,18 @@ dmq_n:
 
 fo_jmeet:                       ; HL = a box's map x, A = its page line, B = its width, E = its lines: NZ
         push af                 ; while a field job runs (fo_busy) over its object's rectangle (C spoilt)
+        if M7_ON                ; (FIX33) and on map 7 while the ridden lift waits for its cage (CG_HLD, last tick's:
+        ld a,(st_map)           ;   msx/cagevdp.asm cg_hold): the cage's job takes the channel first, the grenades', the
+        cp 7                    ;   drum's and the explosion's wait a tick. test138's mapa 9: the grenades' jobs (ed_job
+        jr nz,fjm7              ;   32-39) took it every tick and held lift 3 from 99 to 109 s (a move in 25 ticks)
+        ld a,(CG_HLD)
+        or a
+        jr z,fjm7
+        pop af
+        or 1
+        ret
+fjm7:
+        endif
         ld a,(fo_busy)
         or a
         jr z,fjm0
