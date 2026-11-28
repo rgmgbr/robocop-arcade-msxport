@@ -453,6 +453,14 @@ $(BUILD)/mame/sfx/sound.txt: tools/mamesound.lua
 sfx: $(BUILD)/mame/sfx/sound.txt
 	$(VPYTHON) -I tools/msxsfx.py build $(BUILD)/mame/sfx $(BUILD)/conv
 
+# The in-game effects as SCC voices with PSG noise for the MSX2 and the MSX2+ (tools/msxsccfx.py, step SND1, the
+# speed plan's S1): build/conv/sccfx.bin, sccfx.inc and sccfx.txt (the checks). PREVIEWS=dir also renders, on
+# robocop2's SCC and PSG models (../robocop2/tools), each effect beside the arcade's and a listening sheet.
+# Not in the ROM until the user approves the previews.
+.PHONY: sccfx
+sccfx: $(BUILD)/mame/sfx/sound.txt
+	$(VPYTHON) -I tools/msxsccfx.py $(BUILD)/mame/sfx $(BUILD)/conv $(if $(PREVIEWS),--previews $(PREVIEWS))
+
 # Map 4's arrest dialogue (tools/msxtalk.py, F7h4): talk.inc, the two lines of talk4 at the arcade's row and
 # columns and their glyphs (the arcade's font in map 4's palette entries); msx/far12.asm types them
 talk:
