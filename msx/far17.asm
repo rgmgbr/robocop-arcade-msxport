@@ -1626,8 +1626,11 @@ sb_piece:                       ; IX -> an entry, HL -> one of its pieces (dx, d
         ld de,(SBU+2)
         or a
         sbc hl,de
-        jp c,sbp_none
-        jp z,sbp_none
+        jp m,sbp_none           ; (FIX40) signed: at the map's left edge the band starts at column 0 and a picture wholly
+        jp z,sbp_none           ; left of it (x + width <= 0, a slab falling off the girder's end) has x1 - cx0 < 0. The
+                                ; unsigned test (jp c) let it through as NX = 256 - the gap: an LMMM TIMP of the scratch's
+                                ; own top lines over the band's lower ones, then copied onto the page (the user's escadas
+                                ; replay, test139: the flight's top at x 0-79 under the girder, from 327.5 s, lasting)
         ld a,l
         ld (cmd_p+8),a          ; NX
         ld hl,(SBU+2)
