@@ -42,7 +42,8 @@ tick:                           ; a picture's first tick: NZ held, no tick (V993
         call cam_ready38
         ret nz
 tk_go:                          ; a logic tick, Z (P7: one a picture, or 2-3 when the pictures are slow;
-        call camera_apply       ; the picture shows the last: msx/game.asm main)
+        call hud_clock          ; the picture shows the last: msx/game.asm main) (TM1: the TIME, a second each 29 ticks)
+        call camera_apply
         call read_input
         call lift_w             ; the lifts (task_1B, before his tick: msx/lift_far.asm)
         call robocop
