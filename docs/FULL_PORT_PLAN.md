@@ -10423,3 +10423,16 @@ Hard of 2026-11-14.
   - **the HB-F1XDJ's d1184 (V):** 9 sprite entries on lines 144-147, and an enemy lost 4 rows. RoboCop was intact.
   - map 4's troopers' speed, not measured.
 - **Next:** those known faults, then the speed stage. The user said the MSX2 is "Impossível jogar".
+
+### F12e1 (2026-11-28): test137's sprite line fixed (merged as 5e5985c; the product changes in bank 59)
+- **The fix (V):** where a line still holds 9 characters' sprites and no enemy pair is left, RoboCop's pair that gains
+  least shows its one-layer version. This is THUG5b's narrow (b), until now used only on the punch's path. A colour
+  changes; no pixel is lost.
+  - It acted on 5 of 2,591 mapa 9 dumps.
+  - The user is asked which they prefer: this, or the enemy's column missing.
+- **The checks (V):** mapa 9's courses sprlines PASS; exact 1072/1074, 215/218, 1076/1076, 223/223. Maps 1 and 5
+  sprlines PASS. Ticks a second at least test137's.
+- **Next, F12e2** (BRIEF_f12e2.md):
+  - the grenade over a cage, by F12e1's design: the cage in front, as the arcade's lists order it;
+  - the tier-3 bullet;
+  - the x 48 case.
