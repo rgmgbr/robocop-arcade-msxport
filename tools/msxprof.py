@@ -93,7 +93,7 @@ def main() -> int:
                  | set(zip(*labels(Path(str(stem) + ".ramx.labels"), top, 0xC000, 0x10000))))
     ram_l = ([x for x, _ in ram], [n for _, n in ram])
     far_l = {}
-    for k in [""] + [str(n) for n in range(2, 16)]:
+    for k in [""] + [str(n) for n in range(2, 40)]:
         b = equ(Path(str(stem) + ".labels"), f"FAR{k}_BANK")
         if b is not None:
             far_l[b] = (f"far{k}", labels(Path(str(stem) + f".far{k}.labels"), top, 0xA000, 0xC000))
