@@ -10679,10 +10679,19 @@ Hard of 2026-11-14.
   street enemies (maps 3-4's rule). Map 7 had the same fault, also fixed. The arcade removes nothing at the boss point
   (REA). SPD1's courses: same logic, 195/195 pictures.
   - Part B: $25's missiles had no touch, no hits and no explosion (V). Code set aside unverified, for FIX35b.
+- **FIX36 (V; not merged, 274e3ed):** map 7's $1C robots fire bombs (the arcade's type 4). dbm_upd and dbm_clr ran on
+  maps 5-6 only, so on map 7 no bomb flew, burst or was freed. The fix makes the bombs tick on maps 5-7. Its check moved
+  timing (7 T a tick), and the flight's ball is drawn on map 5 only. The off-screen $14 in the user's replay is the
+  arcade's logic: obj_1c has no view test, margins 128, REA; the boss's own lob plays $14 too. The user is asked: keep it,
+  or silence robots off screen.
+- **FIX37 (V; merged 315c4fe):** fault 3. Item D's job left its last union copy onto the page shown running; the next
+  picture's VBL caught it half done, and the V9938 stopped it and issued it again from its first line. pj_end now waits
+  (FAR4 +2 B, about 0.1 %). r8 exact: Expert 670/670 (main 666/670), HB-F1XDJ 838/838.
+  - Fault 2 traced: ED-209's union copies restore stale background over a window gunman's rectangle (map 1).
+  - r9 shows 6 + 6 pictures of the cage classes (main's Expert course: 0; I: timing).
 - **Next:**
-  - FIX35b, running (BRIEF_fix35b.md): the missiles' touch, hits and explosion against MAME, in the fight; the lob's
-    red ball as a preview;
-  - FIX36, running (BRIEF_fix36.md): mapa 9's floor robot, its attack heard and not seen;
-  - FIX37, running (BRIEF_fix37.md): fault 3 (the VDP bullets), then fault 2;
+  - FIX35b, running: $25's missiles' touch, hits and explosion; the lob's ball as a preview;
+  - FIX36b, running (BRIEF_fix36b.md): a timing-neutral check, the replay to the boss, the bombs' ball on maps 6-7;
+  - FIX38, running (BRIEF_fix38.md): mapa 9's cage classes, then fault 2's overlap rule;
   - then TB139, with the turbo R's g_m1 dump moment in the gate;
   - then the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights.
