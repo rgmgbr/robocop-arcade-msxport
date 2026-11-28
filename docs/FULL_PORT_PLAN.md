@@ -10334,3 +10334,15 @@ Hard of 2026-11-14.
   - The main thread's call: REA's order stands, so the model is fixed.
 - **Ticks a second (V):** equal to main's.
 - **Next, F12c38** (BRIEF_f12c38.md): fix the kinds by count, committing each fix as it is verified.
+
+### F12c38 (2026-11-28): the dome robots' heads on map 7 (merged dormant as 83fa970)
+- **The cause was the game, not the model (V):** CG3's and CG4's caches overwrote the dome robots' page-2 slabs. The
+  slabs moved to tile row 15.
+  - The heads went from 22 to 0 and the flash heads from 8 to 0.
+  - The main thread's brief had called it the model's fault. The step checked, and the model was right.
+- **The climb (V):** 168/190, 181/195, 178/183, with 41 not exact. Ticks a second equal to main's. The product is
+  unchanged.
+- **Next, F12c39** (BRIEF_f12c39.md):
+  - the strips at page line 224 and the "others" at lines 192-193 (25 dumps; the split's STOP suspected);
+  - the columns (12);
+  - the cages (4).
