@@ -10627,6 +10627,33 @@ Hard of 2026-11-14.
   - Pace, Expert ticks a second: mapas 8 / 9 / 1 from 9.6 / 10.0 / 13.9 to 12.4 / 13.0 / 16.9 (HB-F1XDJ 13.4 / 13.7 /
     19.7). Mapa 8's big robots' fight about 6 (Expert), 8 (HB).
   - Report: build/archive/m2/tb/tb138.md.
+- **SPD7 (V; not merged, head 8b1a559, bundled in build/archive/m2/pace/bundles/spd7.bundle):** two free cuts (item D's
+  repair pass 2 only on boxes pass 1 met, FAR4; sd_meet's line test inline, FAR10): Expert mapa 8 80.7 -> 79.6 ms a tick,
+  slowest 10 s 149.4 -> 145.5; mapa 9 unchanged (no VDP projectile on its course). No per-tick VRAM-only work the logic
+  does not read. Held: map 1's tick 220 shows the mover 48 px behind on its builds (main exact there, but main has its own
+  2-pixel fault at ticks 1465-1495). Report: build/archive/m2/pace/spd7.md.
+- **SPD8 (V; merged 52e8b04):** the dome robots' list passes empty robots and bursts without the far call, DL cleared
+  three bytes a pass, cg_vel through HL (FAR21, FAR23): Expert mapa 8 80.7 -> 79.6, mapa 9 76.9 -> 75.8 ms a tick; exact
+  pictures on four machines. The rest of the tick is spread (no routine above 2.6 ms). Report: spd8.md.
+- **The free route on mapas 8 and 9 is nearly spent** (SPD5-SPD8: about 1 % a step). What is left changes what the
+  player sees (P1, caps on what those maps run at once): the user's choice after test138.
+- **The user (2026-11-28 ~17h):** the shutter's sound ($30, the screen opening and closing) must stay the arcade's
+  sample on every machine.
+- **The user's reports on test138 (2026-11-28 evening):**
+  - **mapa 9 soft-locks on the MSX2 and the MSX2+:** a ridden lift (the left shaft, 2F to 3F) stops and only goes down,
+    with an enemy's bullets in the shaft (their screenshot). Given to FIX33 as its first item (I: map 7's cg_hold
+    waiting on a cage that VDP-drawn bullets or a grenade's box keep from being drawn);
+  - **the narcotics factory (round 5, our map 3):** after the bouncing irons pass over a stair flight, the flight shows
+    spoiled from its top down. FIX34;
+  - **RoboCop behind the stair flights as the arcade's, on the turbo R only;** in front on the MSX2 and the MSX2+ (their
+    decision). Map 3's masks left the ROM with UX1a (PCMAPS 2,5: 9 banks) and the ROM is full (253 of 256): masks made
+    at run time by the R800, or packed. Planned with the turbo R's magnets.
+- **MAG3 stopped** to free a lane for the fixes (no commits). Its lead (I, code read): mv_want's `jr c` marks the
+  columns left of the page as held, so a magnet off the page keeps drawing into the ring 512 px on; that may be TM1's
+  98 inexact pictures. A one-byte fix, not built. Report: build/archive/m2/f8/mag3.md.
 - **Next:**
-  - SPD7, running (BRIEF_spd7.md): free cuts in mapas 8 and 9's slowest stretches, the shots drawn by the VDP first;
-  - then the missing VDP bullet (above), the turbo R's g_m1 dump moment, and the user's test138 report.
+  - FIX33, running (BRIEF_fix33.md + the soft-lock first): the soft-lock; the shutter's $30 back to PCM; map 1's mover
+    and main's 2-pixel spot; the missing VDP bullets; with SPD7's cuts under it;
+  - FIX34, running (build/archive/m2/tb/BRIEF_fix34.md): map 3's flight spoiled by the bouncing irons;
+  - then TB139 (the turbo R's g_m1 dump moment in the gate too); then the turbo R's extras (the magnets from MAG3's lead,
+    RoboCop behind the flights).
