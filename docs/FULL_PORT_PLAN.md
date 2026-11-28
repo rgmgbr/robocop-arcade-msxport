@@ -10150,3 +10150,15 @@ Hard of 2026-11-14.
   - the turbo R box traced and fixed;
   - the guard proven by a forced race;
   - map 7's missing cages.
+
+### F12c25 (2026-11-27): the turbo R's box on round 8 (merged with F12c24 as 05c459a; the product changes)
+- **The cause (V):** boss6's armed band (x_b6_sk) covered a VDP projectile. pvdp then restored the stale cache over
+  $2C's foot.
+  - The fault is latent on main, in the same code.
+  - The fix: m6c_arm records the band (pv_chk), as vdp_cmd_go's commands are recorded.
+- **Map 6 (V), with M7_ON 0 / 1:** the Expert 396/396 and 423/423, the HB-F1XDJ 296/296 and 290/290, the turbo R
+  360/360 and 379/379. All exact.
+- **F12c24's guard:** still not proven. A forced delay raced nothing, even on main. F12c23's trace shows the race is
+  real, and the guard is kept.
+- **Room (I):** FAR20's free bytes were not reported. F12d's audit reads them.
+- **Next, F12c26** (BRIEF_f12c26.md): map 7's climb exact, the missing cages first.
