@@ -8,6 +8,10 @@ ed25sim's Boss and Missile with the port's places (msx/ed25.asm's tables: the ar
 user's rule for every ED-209), fed each tick with the port's RoboCop (his x and y as $25's tick saw them) and camera
 (cam_x + 256, cam_y). The missiles end on the port's floor (y 480 on, msx/ed25.asm M26_FLOOR: their touch is F12b2's)
 or at 256 ticks. Prints one verdict line a check; exits 1 when one fails.
+
+(FIX35b) A log with "X" lines (SP/fix35b/fx35b.tcl: a line a tick of the fight with RoboCop, his shots, the score, the
+camera and the block; "XE" lines at ex_spawn, score_de, robo_loss and FAR27's sfx calls) is judged by run_x: each
+missile's every tick against ed25sim's shots, punch and touch (FAR27 m26_hit), tick for tick, and each end's effects.
 """
 import sys
 from pathlib import Path
@@ -143,7 +147,95 @@ def run(path, lag):
     return k0, t_end, out
 
 
+ROBO_NEXT = False
+
+
+def run_x(path):
+    """(FIX35b) The missiles' ends in the port against ed25sim's model. Line n holds the state tick n - 1 left; tick n's
+    m26_hit sees RoboCop as line n + 1 has him (ROBO_NEXT), his shots as line n has them (fx35b.tcl's line comes after
+    their move: as the arcade's task_0d before task_19), the missile at its place after its move (line n + 1's, or its
+    explosion's place: y + 16)."""
+    xs, xe = {}, {}
+    for ln in Path(path).read_text().splitlines():
+        p = ln.split()
+        if len(p) > 2 and p[0] == "X":
+            d = dict(zip(p[2::2], p[3::2]))
+            xs[int(p[1])] = d
+        elif len(p) > 2 and p[0] == "XE":
+            xe.setdefault(int(p[1]), []).append(p[2:])
+    ns = sorted(xs)
+    vel = {}
+    for a, b in zip(ns, ns[1:]):
+        if b != a + 1:
+            continue
+        sa, sb = bytes.fromhex(xs[a]["sh"]), bytes.fromhex(xs[b]["sh"])
+        for i in range(3):
+            o = 8 * i
+            if sa[o] != 0xFF and sb[o] == sa[o] and sb[o + 7] == (sa[o + 7] + 1) & 255:
+                vel[sa[o]] = ((w(sb, o + 1) | sb[o + 3] << 16) - (w(sa, o + 1) | sa[o + 3] << 16),
+                              (w(sb, o + 4) | sb[o + 6] << 16) - (w(sa, o + 4) | sa[o + 6] << 16))
+    ev = {"shot": 0, "punch": 0, "touch": 0, "close": 0, "alive": 0}
+    bad = []
+    for n in ns:
+        if n + 1 not in xs:
+            continue
+        a, b = xs[n], xs[n + 1]
+        ba, bb = bytes.fromhex(a["e5"]), bytes.fromhex(b["e5"])
+        r = b if ROBO_NEXT else a
+        rx, ry, st, md, aim, f236 = (int(r[k]) for k in ("rx", "ry", "st", "dir", "aim", "f236"))
+        cy, seq = int(b["cy"]), int(a["seq"]) & 3
+        sh, sa = [], bytes.fromhex(a["sh"])                    # his shots as line n has them (see the docstring)
+        for i in range(3):
+            o = 8 * i
+            if sa[o] != 0xFF and sa[o] < 8:
+                sh.append((i, w(sa, o + 2), w(sa, o + 5), sa[o] & 7))
+        exs = [(int(e[2], 0), int(e[4], 0)) for e in xe.get(n, []) if e[0] == "ex"]
+        pts = sum(1 for e in xe.get(n, []) if e[0] == "sc" and e[2] == "0200")
+        loss = [e for e in xe.get(n, []) if e[0] == "loss" and int(e[2], 0) == 10 * S.LOSS26 // 10]
+        sfx0b = sum(1 for e in xe.get(n, []) if e[0] == "sfx" and e[2] == "0B")
+        want_pts = want_loss = want_0b = 0
+        for i in range(3):
+            o = 64 + 20 * i
+            if not ba[o] or ba[o] == 0:
+                continue
+            if bb[o] and w(bb, o + 13) == (w(ba, o + 13) + 1) & 0xFFFF:
+                x, y, d, gone = w(bb, o + 2, True), w(bb, o + 5, True), bb[o + 11], False
+            else:
+                m = [e for e in exs if e[1] >= 16]
+                if not m:
+                    continue
+                x, y, d, gone = m[0][0], m[0][1] - 16, ba[o + 11], True
+                exs.remove(m[0])
+            s_ = S.shot26(x, y, d, [q for q in sh if q[3] in (0, 1, 2, 6, 7)], cy)
+            p_ = S.punch26(x, y, d, rx, ry, st, md, aim, f236)
+            t_ = seq == 0 and S.touch26(x, y, d, rx, ry, st, md)
+            end = s_ is not None or p_ == "punch" or t_
+            want_pts += (s_ is not None) + (p_ == "punch") + bool(t_)
+            want_loss += bool(t_)
+            want_0b += p_ == "punch"
+            if p_ == "close":
+                ev["close"] += 1
+            if end != gone or (y >= 480 and gone):
+                if not (gone and not end and (y >= 480 or w(ba, o + 13) >= 255)):
+                    bad.append((n, i, (x, y, d), "port ends" if gone else "port flies", s_, p_, t_))
+            if end:
+                ev["shot" if s_ is not None else "punch" if p_ == "punch" else "touch"] += 1
+            elif not gone:
+                ev["alive"] += 1
+        if (want_pts, want_loss, want_0b) != (pts, len(loss), sfx0b) and (want_pts or pts):
+            bad.append((n, "effects", (want_pts, want_loss, want_0b), (pts, len(loss), sfx0b)))
+    ok = not bad and (ev["shot"] + ev["punch"] + ev["touch"]) > 0
+    return ok, (f"m26 ends (ed25sim's shots, punch, touch on the port's state): {ev['shot']} shot down, {ev['punch']} "
+                f"punched, {ev['touch']} touches, {ev['close']} within his fist, {ev['alive']} missile ticks flying on; "
+                f"200 points, his loss {S.LOSS26} and sound $0B as modelled" + (f"; {len(bad)} misses, first {bad[:3]}"
+                                                                          if bad else ": exact"))
+
+
 def main(argv):
+    if len(argv) == 3 and argv[1] == "-x":
+        ok, text = run_x(argv[2])
+        print(("PASS " if ok else "FAIL ") + text)
+        return 0 if ok else 1
     if len(argv) != 2:
         print(__doc__)
         return 2
