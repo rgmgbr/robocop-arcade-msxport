@@ -10346,3 +10346,14 @@ Hard of 2026-11-14.
   - the strips at page line 224 and the "others" at lines 192-193 (25 dumps; the split's STOP suspected);
   - the columns (12);
   - the cages (4).
+
+### F12c39 (2026-11-28): map 7's strips and "others" (merged dormant as d4f4966)
+- **The cause was the game's (V):** rb_lend lent the channel in the middle of dl_cg7, cg_swap reordered the cage
+  blocks, and the cage's picture was skipped. rb_lend now refuses while DL_B is set (M7_ON only).
+  - The strips went from 13 to 0, and the others from 12 to 2.
+- **The climb (V):** 210/214, 191/204, 182/187; sprlines PASS; ticks a second within 1 %. The product is unchanged.
+- **Left:**
+  - the edge columns, 48-49 (5) and 241 (11);
+  - the cages (4);
+  - the others (2).
+- **Next, F12c40** (BRIEF_f12c40.md): those, plus a second course on the Expert.
