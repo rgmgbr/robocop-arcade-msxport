@@ -1222,6 +1222,15 @@ pst1:
         ret
 
 x_pjc:                          ; E = the set: the projectiles' colour rows at their places, tier 1's from
+        if RBV
+        ld a,(st_map)           ; (FIX39b) maps 5-7, on every picture and before any colour row: the ball's patterns in
+        cp 5                    ;   this set (bb_v7, BB_V). In bb_cols its write moved the VDP's address under the rows
+        jr c,pjc_v              ;   (one table: sw_hrow sets none; the ball's rows went into pattern 45), and a picture
+        push de                 ;   with no projectile's row passed it by. Maps 5 and 6 too: test139's replay (the user's,
+        call bb_v7              ;   map 5), the up-high slot's 14 entries (32-45) over 41-44 there for good
+        pop de
+pjc_v:
+        endif
         ld hl,(cut_mask)        ; (THUG5b: first his cut pairs' patterns, pb_pat)
         ld a,h
         or l
@@ -1454,9 +1463,11 @@ bbx:
         call bbx_pl
         ret c
 bbx_l7:                         ; (FIX39) map 7: else the entry's lob ($25's type 7, the same arcade picture: tile $0612
-        ld a,(st_map)           ;   or $0613 at (x - 8, y - 8), as the bomb's), its pose by the tick count's bit 1
-        cp 7                    ;   (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's count of
-        jr nz,bbx_no            ;   the ticks, its phase the port's own); bombs and lobs never share map 7's view
+        ld e,a                  ;   or $0613 at (x - 8, y - 8), as the bomb's), its pose by the tick count's bit 1
+        ld a,(st_map)           ;   (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's count of
+        cp 7                    ;   the ticks, its phase the port's own); bombs and lobs never share map 7's view
+        ld a,e                  ;   (FIX39b) maps 5-6: A kept (E), so DBM_SY + k is as before (bb_place stores it)
+        jr nz,bbx_no
         call bb_lob             ;   ($25's fight: the robots' bombs 311 lines under it, gone at once)
         jr nz,bbx_no
         call bbx_pl
@@ -1697,8 +1708,6 @@ bb_cols:                        ; (x_pjc, C = 1 tier 1, 5 tier 2) each ball of t
         ld a,(st_map)           ; EC on every line with its flags' bit 7), each placed by the split's row hook
         cp 5
         ret c                   ; (FIX36b) maps 5-7: the robots of maps 6 and 7 fire them too (maps 1-4: as before)
-        cp 7
-        call z,bb_v7            ; (FIX39) map 7: the ball's patterns in this set (BB_V)
         ld b,0
 bbc1:
         ld hl,DBM_SP
@@ -1723,10 +1732,8 @@ bbc1:
         jr nc,bbc1a
         inc h
 bbc1a:
-        ld a,(st_map)           ; (FIX39) map 7, the set's patterns 41-44 the up-high slot's: the ball's rows
-        cp 7                    ;   transparent, its flags left out (tools/checkframe.py draws none)
-        jr nz,bbc1b
-        push hl
+        push hl                 ; (FIX39; FIX39b maps 5-7) the set's patterns 41-44 the up-high slot's: the ball's rows
+                                ;   transparent, its flags left out (tools/checkframe.py draws none)
         ld a,(up_set)
         ld hl,BB_V
         add a,l
@@ -1816,7 +1823,7 @@ bl4:
         xor a
         ret
 
-bb_v7:                          ; (FIX39, map 7; bb_cols, after both slots' en_upload into the set up_set) BB_V + the set:
+bb_v7:                          ; (FIX39, maps 5-7 since FIX39b; x_pjc's start since FIX39b, after both slots' en_upload into the set up_set) BB_V + the set:
         push bc                 ; (bb_cols' C, the tier, kept)
         call bv0
         pop bc

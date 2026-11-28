@@ -203,14 +203,12 @@ dbm_pat:                        ; (BM3; the set-up, msx/sprinit_far.asm) maps 5-
         if M7_ON
         jr z,dbp0
         cp 7                    ; (FIX39) map 7 too: the up-high slot's pictures of 10-14 entries take 41 and on there
-        ret nz                  ;   (test138's replay), so msx/bud_far.asm bb_v7 writes them again in a set it left, and
-        ld a,1                  ;   BB_V + the set says they are the ball's
+        endif                   ;   (test138's replay; FIX39b: map 5's too, test139's), so msx/bud_far.asm bb_v7 writes
+        ret nz                  ;   them again in a set it left, and BB_V + the set says they are the ball's
+dbp0:
+        ld a,1
         ld (BB_V),a
         ld (BB_V+1),a
-        else
-        ret nz
-        endif
-dbp0:
         ld a,(sh_8)
         push af
         ld a,BMB_BANK
