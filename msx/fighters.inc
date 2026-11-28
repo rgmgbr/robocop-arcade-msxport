@@ -81,6 +81,7 @@ x_ff_job:                       ; (F10b4: msx/solids.asm sdf_go, through fx_far,
         jr nz,ffj_wait          ; fs0 tries again at the next VBL; cr_jc and cr_js kept). FAR6's job temporaries (sd_tbc,
         ld a,2                  ; sd_thl, sd_k1s) and one word on the stack hold the walk
         call ffj_walk
+        call vdp_wait           ; (SPD4 V1) its last copy ended: the job ends with the VDP idle, as before
         xor a
         ld (sd_rb),a
         ld a,(FF_K)
@@ -391,6 +392,11 @@ ffw_sd:
         ld a,(fo_pg)
         ld (cr_cb+7),a
         ld de,(cr_tile)
+        ld hl,tc_slot           ; (SPD4 V1) a tile the cache lacks is loaded by the CPU with the VDP idle (msx/tiles.asm):
+        add hl,de               ; the copy before may still run, as the walk no longer waits on each one
+        ld a,(hl)
+        inc a
+        call z,vdp_wait
         call tc_get             ; A = its slot in the tile cache
         ld e,a
         and 15
@@ -419,11 +425,7 @@ ffw_sd:
         jp nz,fcg_side
         endif
         ld hl,cr_cb
-        call vdp_cmd_go
-ffw_w:
-        call vdp_busy           ; (the next command once this one ends)
-        rrca
-        jr c,ffw_w
+        call vdp_cmd            ; (SPD4 V1) issued once the last command ends: the walk does not wait on this one
 ffw_ns:
         ld a,(cr_js)
         sub 1
@@ -1275,6 +1277,11 @@ ffo_h:
         ld (cr_cb+6),hl         ; DY = the caches' line + its line
         push de
         ld de,(cr_tile)
+        ld hl,tc_slot           ; (SPD4 V1) a tile the cache lacks is loaded by the CPU with the VDP idle (msx/tiles.asm):
+        add hl,de               ; the copy before may still run, as the walk no longer waits on each one
+        ld a,(hl)
+        inc a
+        call z,vdp_wait
         call tc_get             ; A = its slot (the copies just took it)
         pop de
         ld c,a
@@ -1300,11 +1307,7 @@ ffo_h:
         ld (cr_cb+13),a
         ld a,0D0h
         ld (cr_cb+14),a
-        call vdp_cmd_go
-ffo_bz:
-        call vdp_busy
-        rrca
-        jr c,ffo_bz
+        call vdp_cmd            ; (SPD4 V1) issued once the last command ends: the walk does not wait on this one
 ffo_nx:
         ld a,(cr_cb+12)
         inc a
