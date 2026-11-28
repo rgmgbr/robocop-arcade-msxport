@@ -237,3 +237,12 @@ st_sn
 # (FIX28) pmp_fd, VARS+255: the pump's flag for the VRAM streams (msx/isr.asm pmp_fed), set when a job's step ran:
 # VDP timing, not logic (by address: main names that byte RJ_CH+1)
 @RJ_CH+1..RJ_CH+1
+# (LZ1) the ceiling lasers' held look on the Z80 machines (msx/fighters.inc ffc2): a laser's picture state, its pair
+# (FF_MP, FF_SH), keeps frame 2 (LA_HOLD) through the lit period where main's follows frames 2-5; its logic (FS_*: the
+# frame, the step, the touch) is compared. Map 6's lasers are its records 8-10 and 20-22 (their pairs at FF_RAM), map
+# 7's 3-5, 10-12 and 35-37 (at FF_MP7), in tools/mkrom.py ff_table's order. The turbo R draws every frame, as main
+@FF_RAM+16..FF_RAM+21?st_map=6
+@FF_RAM+40..FF_RAM+45?st_map=6
+@FF_MP7+6..FF_MP7+11?st_map=7
+@FF_MP7+20..FF_MP7+25?st_map=7
+@FF_MP7+70..FF_MP7+75?st_map=7
