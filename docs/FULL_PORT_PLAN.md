@@ -10466,3 +10466,45 @@ Hard of 2026-11-14.
   - the cages' lag;
   - FIX24's repair;
   - map 4's pace, -13 % since 2026-11-24.
+
+### SPD1 (2026-11-28): the speed profile and plan (merged as afaffab; docs/SPEED_PLAN.md)
+- **The pace on the Expert, ticks a second:**
+
+  | map | ticks a second |
+  |---|---|
+  | 6 (mapa 8) | 9.6 |
+  | 7 (mapa 9) | 10.0 |
+  | 4 | 21.3 |
+  | 3 | 14.4 |
+  | 1 | 14.0 |
+
+  The MSX2+ is within 10 %: both are bound by the Z80.
+- **On maps 6 and 7 the logic tick alone costs about 80 ms,** so skipping more pictures cannot reach the arcade's
+  pace. The top costs a tick there:
+  - the fighters' stream, 16-19 ms;
+  - the VDP jobs' Z80 side, 16 ms, plus 4-5 ms of polling;
+  - the effects' PCM, 10-11 ms, plus the music, 4-5 ms.
+- **The plan, FREE items** (the same game, tick for tick):
+  - F1, the fighters' change list: -5 ms;
+  - V1, cheaper VDP commands: -4;
+  - G1, the solids once a tick: -2.5;
+  - SP1, B1, M1 and I1: about -1 to -1.5 each.
+- **The plan, USER items:**
+  - S1, the effects as SCC voices, robocop2's way: measured +11-14 % on maps 6-7;
+  - C1, caps in the heaviest stretches: -8 to -15 ms there;
+  - CAD1, map 1 at 3 ticks a picture: +10-13 %, measured;
+  - CAD2, up to 4 ticks a picture;
+  - L1, the V9938's camera lag.
+- **Targets on the MSX2:** mapas 8-9 reach about 15.5-16 ticks a second with every item, against today's 10 and the
+  arcade's 28.7. Beyond that needs harder caps.
+
+### TM1 (2026-11-28): the TIME by game time (merged as 8b6e04e; the product changes)
+- **A second off per 29 logic ticks,** counted in tk_go. Over 600 ticks it drops 21 s on all three machines (main: 58 s
+  on the Expert).
+  - The arcade's clock counts VBLs, even frames its game skips (REA irq6_vbl $1002). The port differs on purpose, by
+    the user's rule.
+- **The R800's magnets (V):** built behind MAG, each drawn on its tick, sprlines PASS. But only 139/237 pictures are
+  exact, and the turbo R loses 49 % of its ticks a second. So MAG stays 0, and the magnets wait.
+- **Next:**
+  - SPD2, running (BRIEF_spd2.md): F1 and G1;
+  - the user's choices on S1, C1, CAD1 and CAD2.
