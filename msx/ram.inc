@@ -1004,6 +1004,18 @@ PC_MS:     equ 32              ;   (b5b) each owner's masked slots in each set (
                                ;   up high: 8 bytes each, a set 4): their lines (bits 0-3 the first, 4-7 the last)
                                ;   and the slots (3 bytes: bit s of byte s / 8, s from the owner's first slot),
 PC_SET:    equ 56              ;   the set being written,
+        if M6_ON
+PCQ:       equ MAPRAM+64       ; (F12c31) C040h-C078h: the keys, PC_MS and PC_SET (PCQ + 0-56) on maps 2 and 5, the rest
+                                ;   (PC_NV on) at PCR + 57-139 (CB7Dh-CBCFh). On map 5 PCR + 18-56 had lain on the dome robots'
+                                ;   list (msx/rbjob.inc DL, CB56h-CB7Ch), which dl_build clears every tick and x_pc_init filled
+                                ;   at the map's set-up. MAPRAM+64-127 is free on maps 2 and 5 (their row tables: 64 and 32
+                                ;   bytes; map 5's fighters from FF_RAM, MAPRAM+128); x_pc_init writes PCQ only on those maps
+        if PCQ+PC_SET+1 > MAPRAM+128
+        error "msx/ram.inc PCQ: the pieces' keys and masks reach map 5's fighters (FF_RAM)"
+        endif
+        else
+PCQ:       equ PAL_RAM+SDR_PC  ; (M6_ON 0: map 5's list DL is RB_SAV, MAPRAM+32, and the old layout stays: PCR + 0-56)
+        endif
 PC_NV:     equ 57              ;   the pieces in the view (PC_VIEW),
 PC_BLOB:   equ 58              ;   word: the blob,
 PC_FIRST:  equ 60              ;   the view's scan: its first piece (every one before it left of the plane),
