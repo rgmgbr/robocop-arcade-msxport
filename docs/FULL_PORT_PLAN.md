@@ -10712,8 +10712,19 @@ Hard of 2026-11-14.
   under grenades and explosions; fcg_in ignored CG3 and CG4. On map 7 a drawn cage is now no obstacle, and its job waits
   instead of erasing (fixed code +11 B, FAR21 +90, FAR29 +18). r9 Expert and HB-F1XDJ 1042/1042, CAGE NOT DRAWN 0;
   r8 587/587. Fault 2 (map 1's ED-209 over the window gunman): neither overlap option is exact (I); open.
+- **TB139 (V; merged a50cbd1): test139 SENT (2026-11-28 ~18h45).** prod 565a8a3e, cheat 23e1d8e6.
+  - The gate: the turbo R's map 1 dump moved to 62 s and the Z80 machines' last to 90 s; ref_int20; 22 PASS.
+  - The shutter's $30 is PCM (state 4) on the Expert by run.
+  - Normal play: r9 Expert 1052/1052, HB-F1XDJ 1041/1043 (d0380 CAGE NOT DRAWN, lift 3 with only its lowest lines at
+    the view's top; d1808 3 px at x 255 in the fight, not traced); f9 (the missiles shot) exact on the three machines;
+    FS-A1GT 1630/1630; r8 582/582.
+  - The dome robots: 4 in view heard, 37-38 off view silent.
+  - Pace about test138's (mapa 9 -2 %).
+  - Report: build/archive/m2/tb/tb139.md.
 - **Next:**
-  - TB139, running (BRIEF_tb139.md): test139 with every fix since test138;
-  - then the user's choice on the lob (B, C or the streak), and the ball on map 7 (patterns shared or drawn by the VDP);
-  - fault 2;
-  - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800).
+  - the user's test139 report;
+  - the user's choice on the lob (B, C or the streak). Then the ball on map 7 for the lob and the bombs (the same
+    picture; no pattern free there: share or draw by the VDP);
+  - fault 2 (map 1's ED-209 over the window gunman) and the HB-F1XDJ's cage at the view's top edge;
+  - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);
+  - the MSX2's speed: the free cuts are spent; P1 or caps are the user's choices.
