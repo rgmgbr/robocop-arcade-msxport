@@ -1021,6 +1021,18 @@ B5_LINES:  equ B5_BOX_H
 B5_R23:    equ VIEW_Y           ; the play field: page lines 34-233
 B5_BAND_X: equ 44               ; the band: page x 44-255 (its least x 1632 - 50 - 1536 = 46)
 B5_BAND_L: equ 576              ; its home: page 2's lines 576-669 (tools/msxboss5.py HOMES5)
+        if b5_set != B5Q_SET        ; (F12c36: msx/equ.inc's copies for msx/mcell_far.asm x_sdb19)
+        error "msx/boss5.asm: b5_set is not msx/equ.inc's B5Q_SET"
+        endif
+        if B5_TOP != B5Q_TOP
+        error "msx/boss5.asm: B5_TOP is not msx/equ.inc's B5Q_TOP"
+        endif
+        if B5_BAND_X != B5Q_X
+        error "msx/boss5.asm: B5_BAND_X is not msx/equ.inc's B5Q_X"
+        endif
+        if B5_BAND_L != B5Q_L
+        error "msx/boss5.asm: B5_BAND_L is not msx/equ.inc's B5Q_L"
+        endif
 B5_BR0:    equ 8                ; its map rows (world y 384-479) and columns (page x 32-255)
 B5_BR1:    equ 13
 B5_BC0:    equ (B5_CAMX-256)/16+2

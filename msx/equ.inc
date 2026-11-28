@@ -389,8 +389,13 @@ cg_vneed21: equ FAR_AT+12      ;   (M6b2c) NZ while a row job runs or the view's
 mb19:      equ FAR_AT+21       ;   (F5x, msx/mcell_far.asm) a solid's cell under the mover's box drawn: sd_meet's last test
 mc19:      equ FAR_AT+24       ;   (msx/far10.asm) and its commands (msx/solids.asm sdf_free)
 sd_init19: equ FAR_AT+27       ;   (F5x3, msx/sdinit_far.asm) maps 2-7's solids at the map's start (FAR6's until F5x3)
-gk_far19:  equ FAR_AT+30       ;   (FIX28b, a test build: msx/input.asm lab_keys) its keys 9, 0, 1-3, 6-8 (x_grade_keys)
-bk_far19:  equ FAR_AT+33       ;   (M6d, a test build: msx/hud.asm hud_update through fx_far) key 4's ENEMY (x_boss_key)
+B5Q_TOP:   equ 130             ; (F12c36) msx/boss5.asm's B5_TOP, B5_BAND_X and B5_BAND_L for msx/mcell_far.asm x_sdb19
+B5Q_X:     equ 44              ;   (FAR19's unit; msx/ram.inc B5Q_SET): msx/boss5.asm checks that they are its own
+B5Q_L:     equ 576
+sdb19:     equ FAR_AT+30       ;   (F12c36, msx/solids.asm sdf_free, map 5 from its boss point) a solid's cell into boss 5's
+                               ;   band too (msx/mcell_far.asm x_sdb19)
+gk_far19:  equ FAR_AT+33       ;   (FIX28b, a test build: msx/input.asm lab_keys) its keys 9, 0, 1-3, 6-8 (x_grade_keys)
+bk_far19:  equ FAR_AT+36       ;   (M6d, a test build: msx/hud.asm hud_update through fx_far) key 4's ENEMY (x_boss_key)
 ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
 ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
 pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)

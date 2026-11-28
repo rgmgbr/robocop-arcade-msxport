@@ -301,3 +301,80 @@ mst_z:
         ld a,e
         or a
         ret
+
+; --- (F12c36) a solid's cell into boss 5's band (msx/solids.asm sdf_cmd through fx_far: map 5 from its boss point, cr_cb
+; the HMMM of 16 x 16 from the tile cache onto a page just issued). msx/boss5.asm b5_home takes the band (page lines
+; B5_TOP-223, x B5_BAND_X-255: the scenery behind the boss) once. In F12c35's a5e a solid's new cells came 3 ticks after
+; it, and every bf1 copy (the band -> the hidden page) put the old ones back where the boss's box met them, to the run's
+; end. The cell's part in the band's rect goes there too: page 2's line B5_BAND_L + y - B5_TOP once b5_home has run
+; (b5_set 2-4), else the free page that b5_home copies (0-1: the V9958's ring half not shown, where the solid draws
+; nothing; on the V9938 a page it draws too). Once the page's copy ends, cr_cb (kept by vdp_cmd_go in last_cmd; built
+; again for each command) becomes the band's command, issued: the caller's NZ or its burst's wait as for its own.
+x_sdb19:
+        ld a,(B5Q_SET)
+        cp 5
+        ret nc                  ; (FFh, tc_init's: no set-up yet)
+        ld a,(cr_cb+5)          ; (DX over 255: none of the band's)
+        or a
+        ret nz
+        ld a,(cr_cb+6)          ; DY: its page line, 16 row (DY's high byte its page)
+        cp B5Q_TOP/16*16        ; the band's rows 8-13: lines 128-223
+        ret c
+        cp 224
+        ret nc
+        ld a,(cr_cb+4)          ; its x, from B5Q_X - 15 on
+        sub B5Q_X
+        jr nc,b5sd0
+        cp 0F1h
+        ret c
+b5sd0:
+        call vdp_wait
+        ld a,(cr_cb+4)
+        sub B5Q_X
+        jr nc,b5sd1
+        neg                     ; B = its columns left of the band: SX on, NX and DX
+        ld b,a
+        ld a,(cr_cb)
+        add a,b
+        ld (cr_cb),a
+        ld a,16
+        sub b
+        ld (cr_cb+8),a
+        ld a,B5Q_X
+        ld (cr_cb+4),a
+b5sd1:
+        ld a,(B5Q_SET)
+        cp 2
+        jr nc,b5sd3
+        ld a,(is9958)           ; (0-1) the free page, the cell at its place (msx/boss5.asm b5_fp)
+        or a
+        jr z,b5sd2
+        ld a,(cam_x+1)
+        cpl
+        and 1
+        jr b5sd5
+b5sd2:
+        ld a,(d_page)
+        xor 1
+        jr b5sd5
+b5sd3:
+        ld a,(cr_cb+6)          ; (2-4) the band: page 2's line B5Q_L + y - B5Q_TOP
+        sub B5Q_TOP
+        jr nc,b5sd4
+        neg                     ; (row 8: B = its lines above the band: SY on, NY)
+        ld b,a
+        ld a,(cr_cb+2)
+        add a,b
+        ld (cr_cb+2),a
+        ld a,16
+        sub b
+        ld (cr_cb+10),a
+        xor a
+b5sd4:
+        add a,B5Q_L&255
+        ld (cr_cb+6),a
+        ld a,B5Q_L/256
+b5sd5:
+        ld (cr_cb+7),a
+        ld hl,cr_cb
+        jp vdp_cmd_go
