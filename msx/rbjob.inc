@@ -1150,6 +1150,32 @@ dl_bu:                          ; (BM3b) each bomb's burst whose pose wanted dif
 dbu1:
         push bc
         push de
+        ld a,(BU_LD)            ; (SPD8) bu_want's "none drawn, none wanted" told here without the far call (about
+        or a                    ;   210 T against 520): the strip loaded (BU_LD), the burst's slot no bomb (its +0
+        jr z,dbu_f              ;   not DBM_T), no pose drawn (BU_P's low nibble 0); BU_P's byte 0 and Z, as
+        ld a,c                  ;   bu_want leaves them
+        add a,a
+        add a,dbm_sl23&255
+        ld l,a
+        ld a,0
+        adc a,dbm_sl23>>8
+        ld h,a
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld a,(hl)
+        cp DBM_T
+        jr z,dbu_f
+        ld hl,BU_P
+        ld b,0
+        add hl,bc
+        ld a,(hl)
+        and 15
+        jr nz,dbu_f
+        ld (hl),a
+        jr dbu2
+dbu_f:
         ld a,FAR27_BANK
         ld hl,bu_want27
         call fx_far
@@ -1175,6 +1201,11 @@ dbu2:
         cp DBM_N
         jr c,dbu1
         ret
+dbm_sl23:                       ; (SPD8) msx/far27.asm's dbm_sl, the bombs' own slots, for dl_bu's test
+        dw DBM_S0,DBM_S1,DBM_S2,DBM_S3
+        if DBM_N != 4
+        error "msx/rbjob.inc: dbm_sl23 lists 4 slots"
+        endif
 dl_obst:                        ; NZ when another VDP picture lies in the union SBU (IX, IY kept)
         if M6_ON
         ld a,(st_map)           ; (M6b2b) map 6's: the cages
