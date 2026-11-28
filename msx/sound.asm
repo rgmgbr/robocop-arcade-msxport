@@ -581,6 +581,22 @@ mo_wave:                        ; its waveform into SCC channel E's (channel 4 p
         pop bc
         ret
 mo_psg:                         ; the PSG: E = its channel; A = 1 a tone, 2 the noise
+        if SCCFX_ON
+        push af                 ; (SND1) voice A lent to an effect's noise: the music's writes wait
+        ld a,e
+        or a
+        jr nz,mops1
+        ld a,(pcm_s+PS_ON)
+        cp 5
+        jr nz,mops1
+        ld a,(pcm_s+PS_BANK)
+        or a
+        jr z,mops1
+        pop af
+        jp mo_x
+mops1:
+        pop af
+        endif
         dec a
         jr nz,mop_n
         bit 1,c
@@ -606,13 +622,23 @@ mop_n:
         out (PSG_W),a
 mop_v:
         bit 0,c
+        if SCCFX_ON
+        jp z,mo_x               ; (SND1: mo_psg's lend test puts mo_x out of a relative jump's reach)
+        endif
+        if 1-SCCFX_ON
         jr z,mo_x
+        endif
         ld a,e
         add a,8
         out (PSG_A),a
         call mo_vol
         out (PSG_W),a
+        if SCCFX_ON
+        jp mo_x
+        endif
+        if 1-SCCFX_ON
         jr mo_x
+        endif
 
 map_sa:                         ; (the music) A at A000h, sh_a too: the music runs with interrupts on and
         ld (sh_a),a             ; the effects' line interrupt maps the shadows back
@@ -639,6 +665,11 @@ x_pcm_vbl:                      ; (the VBL, interrupts off) the VBL's refill fir
         ld a,(hs_on)            ; (F13b) the play time (msx/far15.asm), every VBL of every mode while it runs
         or a
         call nz,bt_vbl
+        if SCCFX_ON
+        ld a,(pcm_s+PS_ON)      ; (SND1) a synthesized effect's tick
+        cp 5
+        call z,syn_tick
+        endif
         ld a,(pcm_on)
         or a
         ld a,0
@@ -872,6 +903,12 @@ psg:
         pop ix
 ps1:
         ld a,(pcm_s+PS_ON)
+        if SCCFX_ON
+        cp 5                    ; (SND1: a synthesized effect takes no line interrupt)
+        jr nz,ps1b
+        xor a
+ps1b:
+        endif
         ld (pcm_on),a
         or a                    ; (test38-39 tested ps_slot's flags here: an effect ending at the split's
         jr z,arm_split          ; refill left R#19 on line 0 with the split's routine in ISR_RAM, and
@@ -958,6 +995,10 @@ pst:
         or (hl)
         ld (hl),a
         call ps_quiet
+        if SCCFX_ON
+        call syn_try            ; (SND1) a synthesized row on the Z80 machines: played at the VBL
+        ret z
+        endif
         ld a,(ix+PS_BASE)
         ld (ix+PS_K),a
         ld (ix+PS_PH),0
@@ -979,7 +1020,11 @@ pst1:
 
 ps_slot:                        ; IX = a slot (A its state), B = the lines to the next event
         cp 3
-        ret z                   ; (asked after this event's restarts)
+        ret z
+        if SCCFX_ON
+        cp 5
+        ret z                   ; (SND1: synthesized, the VBL's)
+        endif                   ; (asked after this event's restarts)
         cp 2
         jr z,ps_free
         cp 4
@@ -1032,6 +1077,267 @@ ps_quiet:                       ; its channels' volumes 0 (slot 0: channel 4 too
         ld e,4
         xor a
         jp scc_vol
+
+        if SCCFX_ON
+; --- (SND1) the effects as SCC voices with PSG noise (tools/msxsccfx.py, blob SCX: a row of 4 bytes a
+; command from byte 3, the SCC stream's offset and the PSG stream's, 0 none; the waveform table's offset
+; in bytes 0-1). On the Z80 machines in play a row with streams plays at the VBL on SCC channel 2 (the
+; effects' own) and PSG voice A (lent by the music while the effect's noise lasts): the slot's state 5,
+; its PCM fields reused: PS_PTR the SCC stream, PS_LEFT the PSG stream, PS_REM and PS_K their ticks
+; left, PS_PH the 50 Hz count (6 ticks in 5 VBLs), PS_BANK 1 while voice A is lent. The turbo R, the
+; front and the rows without streams (the voices, the pairs) keep the PCM. A000h maps the blob
+; (BANK_A000 only: the line interrupt's and the VBL's exits map sh_a's bank back).
+syn_try:                        ; IX = pcm_s (state 4, channel 2 taken): Z when started as state 5
+        ld a,(cpu_r8)
+        ld hl,pcm_fr
+        or (hl)
+        jr nz,syn_no
+        ld a,(ix+PS_CMD)
+        cp 050h
+        jr nc,syn_no
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld de,0A000h+3
+        add hl,de
+        ld a,SCX_BANK
+        ld (BANK_A000),a
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        ld a,d
+        or e
+        or b
+        or c
+        jr z,syn_no
+        ld hl,0                 ; (an offset 0: none)
+        ld a,d
+        or e
+        jr z,syt0
+        ld hl,0A000h
+        add hl,de
+syt0:
+        ld (pcm_s+PS_PTR),hl
+        ld hl,0
+        ld a,b
+        or c
+        jr z,syt0b
+        ld hl,0A000h
+        add hl,bc
+syt0b:
+        ld (pcm_s+PS_LEFT),hl
+        ld a,1
+        ld (pcm_s+PS_REM),a
+        ld (pcm_s+PS_K),a
+        xor a
+        ld (pcm_s+PS_PH),a
+        ld (pcm_s+PS_BANK),a
+        ld (ix+PS_ON),5
+        call syn_rec            ; (its first records now)
+        xor a
+        ret
+syn_no:
+        or 1
+        ret
+
+syn_tick:                       ; (the VBL, state 5) a tick; at 50 Hz every fifth VBL two
+        ld a,(pcm_pal)
+        or a
+        jr z,syn_rec
+        ld hl,pcm_s+PS_PH
+        inc (hl)
+        ld a,(hl)
+        cp 5
+        jr c,syn_rec
+        ld (hl),0
+        call syn_rec
+        ld a,(pcm_s+PS_ON)
+        cp 5
+        ret nz
+syn_rec:                        ; both streams a tick on
+        ld a,SCX_BANK
+        ld (BANK_A000),a
+        ld hl,(pcm_s+PS_PTR)
+        ld a,h
+        or l
+        jr z,syr_p
+        ld a,(pcm_s+PS_REM)
+        dec a
+        jr nz,syr_s9
+        ld a,(hl)
+        or a
+        jr nz,syr_s1
+        ld (SCC_VOL+2),a        ; (the end: silent)
+        ld h,a
+        ld l,a
+        ld (pcm_s+PS_PTR),hl
+        jr syr_p
+syr_s1:
+        ld (pcm_s+PS_REM),a
+        inc hl
+        ld c,(hl)               ; C = ctl
+        inc hl
+        bit 4,c
+        jr z,syr_s2
+        ld a,(hl)
+        ld (SCC_FREQ+4),a
+        inc hl
+        ld a,(hl)
+        ld (SCC_FREQ+5),a
+        inc hl
+syr_s2:
+        bit 5,c
+        jr z,syr_s3
+        ld a,(hl)
+        inc hl
+        push hl
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(0A000h)
+        add hl,de
+        ld de,0A000h
+        add hl,de
+        ld de,SCC_WAVE+040h
+        push bc
+        ld bc,32
+        ldir
+        pop bc
+        pop hl
+syr_s3:
+        ld (pcm_s+PS_PTR),hl
+        ld a,c
+        and 15
+        ld (SCC_VOL+2),a
+        jr syr_p
+syr_s9:
+        ld (pcm_s+PS_REM),a
+syr_p:
+        ld hl,(pcm_s+PS_LEFT)
+        ld a,h
+        or l
+        jr z,syr_e
+        ld a,(pcm_s+PS_K)
+        dec a
+        jr nz,syr_p9
+        ld a,(hl)
+        or a
+        jr nz,syr_p1
+        ld h,a
+        ld l,a
+        ld (pcm_s+PS_LEFT),hl
+        call syn_psg_off
+        jr syr_e
+syr_p1:
+        ld (pcm_s+PS_K),a
+        inc hl
+        ld c,(hl)               ; C = ctl
+        inc hl
+        bit 7,c
+        jr z,syr_p2
+        ld a,6
+        out (PSG_A),a
+        ld a,(hl)
+        out (PSG_W),a
+        inc hl
+syr_p2:
+        ld (pcm_s+PS_LEFT),hl
+        ld a,(pcm_s+PS_BANK)
+        or a
+        jr nz,syr_p3
+        inc a
+        ld (pcm_s+PS_BANK),a
+        ld a,7                  ; voice A: its tone off, the noise on (the ports' bits the tune's)
+        out (PSG_A),a
+        ld a,(psg_mix)
+        or 001h
+        and 0F7h
+        out (PSG_W),a
+syr_p3:
+        ld a,8
+        out (PSG_A),a
+        ld a,c
+        and 15
+        out (PSG_W),a
+        ld a,14                 ; (the PSG's address left on the joysticks' register)
+        out (PSG_A),a
+        jr syr_e
+syr_p9:
+        ld (pcm_s+PS_K),a
+syr_e:
+        ld hl,(pcm_s+PS_PTR)
+        ld de,(pcm_s+PS_LEFT)
+        ld a,h
+        or l
+        or d
+        or e
+        ret nz
+        call syn_stop           ; (both ended: the slot free)
+        push ix
+        ld ix,pcm_s
+        call ps_free
+        pop ix
+        ret
+
+syn_stop:                       ; channel 2 silent, voice A back to the music (BC, DE, HL kept)
+        push hl
+        push de
+        push bc
+        xor a
+        ld (SCC_VOL+2),a
+        call syn_psg_off
+        pop bc
+        pop de
+        pop hl
+        ret
+
+syn_psg_off:                    ; voice A back to the music if lent: silent, the tune's mixer, the
+        ld a,(pcm_s+PS_BANK)    ; music's voices on it written anew
+        or a
+        ret z
+        xor a
+        ld (pcm_s+PS_BANK),a
+        ld a,8
+        out (PSG_A),a
+        xor a
+        out (PSG_W),a
+        ld a,7
+        out (PSG_A),a
+        ld a,(psg_mix)
+        out (PSG_W),a
+        ld a,14
+        out (PSG_A),a
+        push ix
+        ld ix,mus_v
+        ld b,8
+spo1:
+        ld a,(ix+MV_KIND)
+        or a
+        jr z,spo2
+        ld a,(ix+MV_CH)
+        or a
+        jr nz,spo2
+        ld (ix+MV_CHG),7
+        ld a,(ix+MV_BIT)
+        ld hl,mus_chg
+        or (hl)
+        ld (hl),a
+spo2:
+        ld de,MV_SIZE
+        add ix,de
+        djnz spo1
+        pop ix
+        ret
+        endif
 
 ; The SCC's registers stored as Konami's games store them, each to a fixed address (ld (nn),a): the
 ; MSX Pico+ (the user's SX-2) misses one store in four through (hl) or (de) right after the
@@ -1393,6 +1699,11 @@ pq_row:
         cp (ix+PS_PRI)
         ret c
 pq_take:                        ; HL = the entry, C = the command, B = its channels, D = its priority
+        if SCCFX_ON
+        ld a,(ix+PS_ON)         ; (SND1) a synthesized effect gives way: silent, its noise's voice back
+        cp 5
+        call z,syn_stop
+        endif
         ld (ix+PS_CMD),c
         ld (ix+PS_USE),b
         ld (ix+PS_PRI),d
@@ -1453,6 +1764,11 @@ pqk:
         and b
         ret z
         push bc
+        if SCCFX_ON
+        ld a,(ix+PS_ON)
+        cp 5
+        call z,syn_stop
+        endif
         call ps_free
         pop bc
         ret
