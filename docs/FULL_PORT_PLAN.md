@@ -10982,3 +10982,8 @@ Hard of 2026-11-14.
   course on the FS-A1GT 745/746, a magnet's chain band 18 px out of step in one shown picture (tick 524). REL1's list E
   done (7f79fa2); the release notes' pace table measured (8f9f0af). FIX51 fixes the band and builds test147. Then SHOT1
   (five screenshots and the ROM's map, BRIEF_shot1.md).
+- **FIX51 (V; merged bab8396; report build/archive/m2/tb/fix51.md): test147 SENT, the release candidate.** The chain band:
+  a VDP shot (item D) sat on magnet 2's chain; the strips moved the chain by copying the shown page onto itself, which
+  pv_chk never records, so the shot's pixels moved 12 lines and its saved background put the old chain back. The chain's
+  core now comes from its strip CS (FAR12, 5481cde). FS-A1GT: UX1a 847/847, e_r4 550/550; test147 700c68bb..., cheat
+  acdff841...; gate 22 PASS; r9 on the FS-A1GT 1462/1462; fresh boots and the shutter's bytes pass.
