@@ -17,6 +17,10 @@
 ; rows of the old and new magnet (its lines y - 15 to y of both, the chain's cells it passed with them), each band cut
 ; to the changed lines (MGL); the rest of the chain stays. A whole picture is drawn only when one is wanted where none
 ; is, when the page or the view brings in columns or rows not drawn, or when it goes.
+; (MAG7, 2026-11-29) The flying drum is a solid, drawn into the solids' list $FFAF16, the first sprites_build copies:
+; behind every object, the magnets included (REA: ARCADE_ANALYSIS "Sprite priority"). Its job no longer stops a magnet's
+; (mv_go); the bands draw it between the tiles and the chain (mv_dst) and keep its cache free of the magnet; after its
+; own job over a magnet that magnet's whole picture is drawn again before the picture is shown (mv_dfx, mh_lag).
 MGR:       equ LF_RAM+52       ; C134h: each magnet's last row drawn (a map row), after PM_BMS (C133h, F7t3e's; r_gh C132h);
                                ; MG_DC holds the columns drawn (bits 5-7: C - 1, C, C + 1) and the first row (bits 0-4:
                                ; map 4's map is 512 lines, rows 0-31)
@@ -29,6 +33,8 @@ MGL:       equ LF_RAM+55       ; C137h (F7t1g): the job's band lines (bits 4-7 t
 MV_PX:     equ PM_OX           ; the pictures (mv_load): the magnet x 160-191 of 880-895, the chain's cell x 192-207
 MV_PY:     equ PM_OY+16        ;   (msx/equ.inc: the magnets' share of page 3, beside the presses' pictures)
 MV_CX:     equ MV_PX+32
+MG_DFPY:   equ 672             ; (MAG7) msx/drumvdp.asm DF_PY and DF_CY (FAR5's): the drum's picture and cache lines
+MG_DFCY:   equ 719
 MG_LAG:    equ 16              ; px off its y: the job before the grenades', and old at once for bksc_h
 VM_DUE:    equ 6               ; (msx/bikevdp.asm's, FAR5: VBLs a picture stands before its job runs inside a build)
         if (MGR+3-MGL) | (MGL+1-MGS) | (PM_BMS+1-MGR)
@@ -109,6 +115,7 @@ x_mv_hold:
         ld b,MH_TRY
 mh1:
         push bc
+        call mv_dfx             ; (MAG7) a drum's job ended over a magnet: its whole picture wanted
         ld a,(ed_job)
         or a
         jr z,mh_scan
@@ -143,6 +150,54 @@ mh_out:
         pop iy
         pop ix
         ret
+mv_dfx:                         ; (MAG7) once the drum's job is over (not ed_job 64-70), its union (msx/drumvdp.asm DFD + 5:
+        ld a,(ed_job)           ; map x, line, width, lines; width 0 once taken here): every magnet drawn whose columns
+        sub 64                  ; (map x - 279, 48 px) meet it forgets its columns (MG_DC bits 5-7, MG_DY kept). Its old
+        cp 7                    ; box came back from its cache over the magnet, its new one went over it, and its cache
+        ret c                   ; took the magnet's pixels: mv_want then wants the whole picture, mv_dst draws the drum
+        ld a,(H_BLK+SDO_DF+8)   ; under the chain and the magnet and puts the tiles into its cache, and the hold waits
+        or a                    ; for it (mh_lag)
+        ret z
+        ld ix,MGS
+        ld b,3
+mdx1:
+        push bc
+        ld a,(ix+MG_DY)
+        or a
+        jr z,mdx2
+        ld hl,(H_BLK+SDO_DF+5)
+        ld a,(H_BLK+SDO_DF+8)
+        ld c,a
+        ld b,0
+        add hl,bc
+        ex de,hl                ; (DE: past the union's last x)
+        ld l,(ix+MG_X)
+        ld h,(ix+MG_X+1)
+        ld bc,-279
+        add hl,bc
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        jr nc,mdx2
+        ld bc,48
+        add hl,bc
+        ld de,(H_BLK+SDO_DF+5)
+        or a
+        sbc hl,de
+        jr c,mdx2
+        jr z,mdx2
+        ld a,(ix+MG_DC)
+        and 1Fh
+        ld (ix+MG_DC),a
+mdx2:
+        ld bc,MG_LEN
+        add ix,bc
+        pop bc
+        djnz mdx1
+        xor a
+        ld (H_BLK+SDO_DF+8),a
+        ret
 mh_lag:                         ; (MAG5) NZ when a live magnet (states 1-2) is drawn (MG_DY) at a y other than its own
         ld ix,MGS               ; (mv_want's E: the low byte of y - 480), or not drawn with its columns (map x - 279,
         ld b,3                  ; 48 px) meeting the view's x (cam_x, 256 px): a picture never shown without it
@@ -173,6 +228,12 @@ mhl1:
         ret
 mhl_y:
         ld e,a
+        ld a,(ix+MG_DC)         ; (MAG7) its columns forgotten (mv_dfx): its whole picture to come
+        and 0E0h
+        jr nz,mhl_y2
+        inc a
+        ret
+mhl_y2:
         ld a,(ix+MG_Y)
         sub 480 & 255
         cp e
@@ -326,6 +387,7 @@ mv_scan:                        ; NZ when a magnet wants a job: B = the one lagg
         ld a,(ed_job)
         or a
         jr nz,mvs_no
+        call mv_dfx             ; (MAG7)
         call mv_page            ; the page's map x (F7t1h: msx/liftvdp.asm lv_page's, here): DE its first, HL past
         ld (MGJ),de             ; its last
         ld (MGJ+2),hl
@@ -464,8 +526,18 @@ mvw2:
         rlca
         rlca
         and 7
+        jr nz,mvw_c1
+        or (ix+MG_DY)           ; (MAG7) its columns forgotten with a picture drawn (mv_dfx: a drum's job went over
+        jr z,mvw_clr            ;   it): still drawn, none of its columns, so its whole picture is wanted (the old
+        ld a,d                  ;   y's rows with the new: mv_dok)
+        or a
+        jr z,mvw_clr
+        xor a
+        jr mvw_c2
+mvw_c1:
         and d
         jr z,mvw_clr
+mvw_c2:
         rrca
         rrca
         rrca
@@ -609,9 +681,15 @@ mv_go:                          ; B = the magnet (mv_scan's): its job, unless so
         rlca
         rlca
         ld (LVD+17),a
+        ld a,(DF_ANY)           ; (MAG7) the flying drum is no obstacle: the bands draw it under the magnet (mv_dst)
+        push af
+        xor a
+        ld (DF_ANY),a
         ld a,FAR5_BANK
         ld hl,lv_obst5
         call fx_far
+        pop af
+        ld (DF_ANY),a
         ld a,(LVD+16)
         or a
         jr z,mvg_no
@@ -1258,7 +1336,7 @@ mv_one:
         and 0Fh                 ; (bits 4-5: the head band's row)
         jp z,mv_bg
         dec a
-        jp z,mv_ch1
+        jp z,mv_dst             ; (MAG7: the drum first, then mv_ch1)
         dec a
         if MG_SLIDE
         jp z,mv_ch2             ; (UX1a: the chain's second part)
@@ -1519,6 +1597,178 @@ mvd2:
 mvd_no:
         or a
         ret
+mv_dst:                         ; (MAG7) 1: the flying drum between the map's tiles and the chain, as the arcade's (the
+        ld a,(MGJ+5)            ; solids' list $FFAF16 is sprites_build's first, behind every object's list: the
+        cp 2                    ; magnet $21's +$28 is 1-5). Where its box drawn (msx/drumvdp.asm DFD) meets the row's
+        jp nc,mv_ch1            ; band: MGJ+5 0, the band's tiles there into its cache (LMMM: its cache never keeps a
+        call mv_dov             ; magnet's pixels); 1, its picture over them (LMMM TIMP); 2, the chain (mv_ch1)
+        jr c,mvt1
+        ld a,2
+        ld (MGJ+5),a
+        jp mv_ch1
+mvt1:
+        ld a,h
+        ld (cmd_p+8),a
+        ld a,l
+        ld (cmd_p+10),a
+        ld a,(MGJ+5)
+        or a
+        jr nz,mvt2
+        inc a
+        ld (MGJ+5),a
+        ld a,b
+        ld (cmd_p),a
+        ld a,d
+        ld (cmd_p+2),a
+        ld a,PM_SY/256
+        ld (cmd_p+3),a
+        ld a,c
+        ld (cmd_p+4),a
+        ld a,e
+        add a,MG_DFCY&255
+        ld (cmd_p+6),a
+        ld a,MG_DFCY/256
+        ld (cmd_p+7),a
+        ld a,90h                ; (LMMM)
+        jp mv_isd
+mvt2:
+        ld a,2
+        ld (MGJ+5),a
+        ld a,c
+        ld (cmd_p),a
+        ld a,e
+        add a,MG_DFPY&255
+        ld (cmd_p+2),a
+        ld a,MG_DFPY/256
+        ld (cmd_p+3),a
+        ld a,b
+        ld (cmd_p+4),a
+        ld a,d
+        ld (cmd_p+6),a
+        ld a,98h                ; (LMMM TIMP)
+        jp mv_iss
+mv_dov:                         ; (MAG7) C (carry) when the drum's box drawn meets the row's band (IX the job's magnet):
+        ld a,(DF_ANY)           ; B = the part's scratch x, C = its column in the drum's picture and cache, D = its
+        or a                    ; scratch line (low byte), E = its row in them, H = its width, L = its lines
+        jp z,mdo_no
+        ld hl,(H_BLK+SDO_DF)
+        ld a,h
+        and l
+        inc a
+        jp z,mdo_no             ; (none drawn)
+        ld e,(ix+MG_X)
+        ld d,(ix+MG_X+1)
+        ex de,hl
+        ld bc,-279
+        add hl,bc               ; (column C - 1's map x: the band's x 0)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld bc,64
+        add hl,bc               ; (HL: the box's x in the band + 64)
+        ld a,h
+        or a
+        jp nz,mdo_no
+        ld a,l
+        cp 64+48
+        jp nc,mdo_no
+        ld c,a                  ; C = its x + 64
+        ld a,(H_BLK+SDO_DF+3)
+        add a,c
+        ld b,a                  ; B = past its last + 64
+        push bc
+        call mv_se              ; (D, E: the band's x)
+        pop bc
+        ld a,d
+        add a,64
+        cp c
+        jr nc,mdo1
+        ld a,c
+mdo1:
+        ld h,a                  ; H = the part's first x + 64
+        ld a,e
+        add a,64
+        cp b
+        jr c,mdo2
+        ld a,b
+mdo2:
+        sub h
+        jp c,mdo_no
+        jp z,mdo_no
+        ld l,a
+        ld a,h
+        sub c
+        ld d,a
+        ld a,(H_BLK+SDO_DF+4)
+        and 3Fh
+        add a,d
+        ld c,a                  ; C = its column in the drum's picture
+        ld a,h
+        add a,PM_SX-64
+        ld b,a                  ; B = its scratch x
+        ld h,l                  ; H = its width
+        push bc
+        push hl
+        call mv_row             ; (the band's first page line: the map's line mod 256)
+        rlca
+        rlca
+        rlca
+        rlca
+        and 0F0h
+        ld b,a
+        call mv_e0
+        add a,b
+        ld b,a
+        call mv_n
+        ld c,a                  ; B = the band's first page line, C = its lines
+        ld a,(H_BLK+SDO_DF+2)
+        ld e,a
+        ld a,b
+        sub e
+        cp DF_H
+        jr nc,mdo3
+        ld e,a                  ; (the band begins in the box: E = the box's row there)
+        ld d,0
+        ld a,DF_H
+        sub e
+        cp c
+        jr c,mdo4
+        ld a,c
+        jr mdo4
+mdo3:
+        ld a,e
+        sub b
+        cp c
+        jr nc,mdo_n2            ; (the box begins past the band)
+        ld d,a                  ; D = the band's line there, E = the box's row 0
+        ld a,c
+        sub d
+        cp DF_H
+        jr c,mdo3a
+        ld a,DF_H
+mdo3a:
+        ld e,0
+mdo4:
+        pop hl
+        ld l,a                  ; L = its lines
+        pop bc
+        push hl
+        call mv_sb
+        ld h,a
+        call mv_e0
+        add a,h
+        add a,d
+        add a,PM_SY&255
+        ld d,a                  ; D = its scratch line
+        pop hl
+        scf
+        ret
+mdo_n2:
+        pop hl
+        pop bc
+mdo_no:
+        or a
+        ret
 mv_ch1:                         ; 1: the chain (F7t1g: one part, the cell's rows the band's lines; UX1a, MG_SLIDE: its
         call mv_dch             ; first part, the cell from its row D on, as F7t1f's)
         jp nc,mv_next2
@@ -1621,6 +1871,11 @@ mvm2:
         ld a,98h
         jp mv_iss
 mv_iss:                         ; A = the command: cmd_p's other bytes (SY's set), then issued
+        push af
+        ld a,PM_SY/256
+        ld (cmd_p+7),a
+        pop af
+mv_isd:                         ; (MAG7) the same, DY's page set (cmd_p+7: the drum's cache, page 2)
         ld (cmd_p+14),a
         xor a
         ld (cmd_p+1),a
@@ -1629,8 +1884,6 @@ mv_iss:                         ; A = the command: cmd_p's other bytes (SY's set
         ld (cmd_p+11),a
         ld (cmd_p+12),a
         ld (cmd_p+13),a
-        ld a,PM_SY/256
-        ld (cmd_p+7),a
         ld hl,cmd_p
         jp vdp_cmd_go
 
