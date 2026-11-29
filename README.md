@@ -1,38 +1,144 @@
 # ROBOCOP (Data East, 1988 arcade) — MSX2/MSX2+/turbo R port
 
-MSX2/MSX2+/turbo R port by Rodrigo G. M. Garcia.
+An unofficial, non-commercial fan port of Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and
+MSX turbo R, by Rodrigo G. M. Garcia.
 
-**Status: the port has started (2026-11-06).** The feasibility study found it feasible as a
-capped port ([docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md)); the milestones are in
-[docs/PORT_PLAN.md](docs/PORT_PLAN.md). Stage 1 scrolls and RoboCop walks, jumps, crouches,
-punches and draws his gun in it; there are no enemies yet.
+**Release 1.0.0: the whole game.** The arcade's nine rounds in its order (seven maps and the shooting
+bonus round twice) and its ending, on one 2 MiB Konami SCC MegaROM. The port keeps the arcade's logic
+and graphics as far as the MSX allows; the differences are listed below. The MSX2 (V9938) is the
+baseline; the MSX2+'s V9958, the turbo R's R800 and the Z80 turbo of some MSX2+ machines are used when
+the game finds them. Release notes: [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0.md).
 
-Goal: port Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and MSX turbo R. The port would
-keep the original's logic and graphics as far as the MSX allows, and document every difference. The
-MSX2 (V9938) is the mandatory baseline; the MSX2+ (V9958) and the turbo R's R800 are used when
-present.
-
-- Arcade reverse engineering: REA (Ghidra) for the code, MAME for the original's picture and run
+- Arcade reverse engineering: REA (Ghidra) for the code, MAME for the original's picture, sound and run
   time.
 - MSX development and testing: headless openMSX through the MSX-AI MCP.
 
-The arcade ROM set lives in `arcade/` and **must not be committed or distributed**, and neither
-must anything generated in `build/`.
+The arcade ROM set lives in `arcade/` and **must not be committed or distributed**, and neither must
+anything generated in `build/`.
 
 ## Requirements
 
-- An MSX2 with 128 KiB of VRAM (V9938), an MSX2+ (V9958) or an MSX turbo R; the game uses the
-  V9958's scroll registers and the turbo R's R800 when it finds them.
-- A Konami SCC MegaROM device (the Konami5 mapper) that holds 2 MiB: the test builds have been
-  2 MiB images since test59 (stage 1, the front, the arcade's sound effects and voices), and the
-  whole game is planned within that size (docs/ROM_BUDGET.md). The minimum hardware is listed
-  here and in every release's notes.
+- An **MSX2 with 128 KiB of VRAM** (V9938), an **MSX2+** (V9958) or an **MSX turbo R**.
+- A device that runs a **Konami SCC MegaROM** (the Konami5 mapper) of **2 MiB**. The game is a 2 MiB
+  image, and the device's SCC plays the music and the effects with the PSG. At power-on the game checks
+  the device: on one that holds less it shows "ROBOCOP needs a 2 MB Konami SCC MegaROM device (Konami5
+  mapper). If yours is one, reset the MSX." and stops.
+
+  No original cartridge is that large, so the game needs a flash or multi-ROM cartridge that offers the
+  Konami SCC mapper with 2 MiB, an FPGA MSX that does, or an emulator (openMSX:
+  `-romtype KonamiSCC`).
+  - **MSX Pico+:** the mapper is "ROM_KON5" (Konami SCC). The ROM carries that tag at 4010h, so the
+    Pico+'s firmware picks the mapper by itself.
+- **[PLACEHOLDER: MAGNETS. Round 4's magnets on the turbo R, the user's decision of 2026-11-29.]**
+  If they move: "On a turbo R, round 4's magnets move on their chains as in the arcade (the R800 only;
+  the round then shows fewer pictures a second there)." If not: delete this item.
+
+### What each machine gets
+
+| Machine | What the game uses |
+|---|---|
+| MSX2 (V9938) | The baseline. The effects are synthesized on the SCC and the PSG from the arcade's sounds. Where the machine is slow, a picture shows up to 4 game steps (round 1 up to 3). |
+| MSX2+ (V9958) | The V9958's scroll registers; otherwise as the MSX2. |
+| Panasonic FS-A1WX, FS-A1WSX and FS-A1FX (MSX2+); the OCM-PLD machines with KdL's firmware (1chipMSX, Zemmix Neo, SX-2, SM-X) | The Z80's turbo (5.37 MHz) while you play; the title, the bonus rounds and the ending run at the standard 3.58 MHz. Faster than a plain MSX2+, still slower than the arcade on rounds 8 and 9. To play without the turbo, hold N while you switch on or reset the machine, until the title appears. |
+| MSX turbo R | The R800: about the arcade's pace on most rounds. The arcade's samples for every effect; RoboCop and the enemies pass behind round 5's stair flights and the ceiling lasers are animated, as in the arcade. **[PLACEHOLDER: MAGNETS, as above.]** |
+
+On the MSX2 and the MSX2+ the game runs slower than the arcade: about half its pace on the busiest
+rounds. The release notes give the measured figures.
+
+## Playing
+
+The game, in the arcade's order:
+
+1. The attract: BEST PLAYERS, PRIME DIRECTIVES and the arcade's title screen, with the port's credit.
+   There are no coins: attack or jump starts a game.
+2. The rounds; between two of them, STAGE CLEAR, its points and the next round's text:
+
+   | Round | The arcade's text | TIME |
+   |---|---|---|
+   | 1 | Riot on the downtown main street! | 3:00 |
+   | 2 | Disturbance in old town. Restore law and order! | 3:00 |
+   | 3 | *(the shooting bonus round)* | |
+   | 4 | Gangsters in junk yard. Mop them up, ROBOCOP. | 4:00 |
+   | 5 | Narcotics factory is discovered. Uphold the law. | 4:00 |
+   | 6 | *(the shooting bonus round)* | |
+   | 7 | Emergency call! OMNI Headquarters has been taken. | 4:00 |
+   | 8 | Code 3, OCP police. OMNI security in danger. | 5:00 |
+   | 9 | Code 4, code 4. OMNI president kidnapped. Protect the innocent. | 5:00 |
+
+3. After round 9, the arcade's ending with its credits, then the port's line.
+4. BEST PLAYERS: a score among the ten best is entered after the ending or the game over, then the
+   attract comes back. The table is kept until the machine is switched off.
+
+RoboCop has three lives a game. A life ends when his energy runs out or the TIME does; with none left,
+GAME OVER.
+
+**Controls.**
+- Joystick in port 1: the stick walks, crouches (down) and aims (up: straight up; up with a side:
+  diagonally up); button A attacks (RoboCop punches or shoots, as with the arcade's attack button);
+  button B jumps. An attack held repeats, as in the arcade.
+- Keyboard: the cursor keys as the stick, SPACE attacks, M jumps.
+- The bonus rounds are played with the same stick and buttons.
+- BEST PLAYERS' entry: left and right choose a character (the letters, the digits, a space, rub out and
+  end); attack or jump enters it.
+- On the machines with a Z80 turbo: N held at power-on (or at a reset) plays without it.
+
+## Differences from the arcade
+
+- **No coins.** Attack or jump starts a game, and the title has no PUSH START BUTTON! (the arcade shows
+  it only with a credit). RoboCop has three lives a game; the arcade has one, and continues with coins.
+- **The difficulty** is Normal, the arcade's factory setting.
+- **The picture:** the screen shows 200 of the arcade's 240 lines (its lines 48 to 247), on every map.
+  Every kind of ED-209 is drawn at 80 % of the arcade's size.
+- **The pace:** on the MSX2 and the MSX2+, where the machine is slow, a picture shows up to 4 game steps
+  (round 1 up to 3). The TIME counts game time, a second every 29 game steps as the arcade's, so on the
+  MSX2 and the MSX2+ it runs slower than a clock.
+- **Round 5's stair flights:** on the MSX2 and the MSX2+ RoboCop and the enemies pass in front of them;
+  the arcade and the turbo R draw the flights over them.
+- **The ceiling lasers:** on the MSX2 and the MSX2+ a lit laser keeps one picture; the arcade and the
+  turbo R animate it. The lasers are drawn with the map's own colours, as its MSX palette has them.
+- **Sprites shared on rounds 7, 8 and 9:** while a big enemy high up needs the same sprite shapes, the
+  red ball or a dome robot's bomb is not drawn in those pictures (it gives way rather than show wrong
+  shapes); the arcade always draws it. A falling window gunman may vanish when the sprites on his lines
+  run out, as other enemies do.
+- **One at a time:** round 7's troopers come one at a time. So do the dome robots: on round 8 how many
+  of them appear depends on how you play, and on round 9 they come one at a time too. A dome robot that
+  is completely off the screen opens without its sound; the arcade plays it anyway.
+- **Round 8's two big robots:** while RoboCop rides lift 2 away from the fight, their pictures stand
+  still; their moves, their shots and the hits go on. On the MSX2 a big robot's hit flash may wait up to
+  about 4 game steps for its body to be drawn (it is never skipped). On the MSX2+ and the turbo R the
+  fight skips some of their poses when a newer pose arrives before the older one is drawn.
+- **The lifts:** the lift cages trail the scrolling picture by about 3 to 4 lines on average, 16 at
+  most; on round 9 a lift waits while its cage catches up (about a second at most).
+- **The sound:** on the MSX2 and the MSX2+ the effects are synthesized on the SCC and the PSG from the
+  arcade's sounds; the shutter, the voices, the attract's sounds and the jingle stay the arcade's
+  samples. The turbo R plays the arcade's samples for every effect.
+- **[PLACEHOLDER: MAGNETS.]** If they move on the turbo R: "Round 4's magnets move on their chains on
+  the turbo R only; on the MSX2 and the MSX2+ they [the main thread: what the player sees there]. On the
+  turbo R each picture waits for them, so round 4 shows fewer pictures a second there." If not: "Round
+  4's magnets [the main thread: what the player sees] on every machine."
+
+The known issues are in the release notes.
+
+## Building the ROM from your own arcade set
+
+Nothing of the original is in this repository: the tools read the arcade's data from your own copy of
+its ROM set when you build. They need Python 3; numpy and Pillow in the shared venv
+`~/.venvs/msxports` (or `VPYTHON=<a python that has them>`); MAME 0.289, which the build runs headless
+to capture the arcade's sound and some of its screens; and z80asm 1.8.
+
+```sh
+make set SRC=<your robocop.zip>   # your set in MAME 0.289's layout, as arcade/robocop.zip
+make verify                       # every ROM checked against MAME's database
+make rom                          # build/rom/game.rom: the 2 MiB Konami SCC MegaROM
+make test                         # the tools' unit tests
+```
+
+The set is MAME's `robocop`, "Robocop (World, revision 4)". Old dumps carry the two PROMs at double
+size; `make set` takes their first halves. **[PLACEHOLDER: the release's build options. Release 1.0.0
+is built with `make rom` (MAG=2 if round 4's magnets move on the turbo R).]**
 
 ## Working with the original
 
-- `make set SRC=<your robocop.zip>`: copies your set into `arcade/robocop.zip` in the layout of MAME
-  0.289. Old dumps carry the two PROMs at double size; their first halves are the PROMs.
-- `make verify`: checks every ROM against MAME's database.
 - `make snap FRAMES=300,900`: headless snapshots of the original in `build/mame/snap/robocop/`.
 - `make images` / `make seeds`: the CPU images for REA in `build/arcade/` and the Ghidra seed
   file (from `analysis/main_68k.sym`).
@@ -62,11 +168,8 @@ must anything generated in `build/`.
   after the last), F4 fills RoboCop's energy; with `INVULN=1` no hit takes his energy, no death a life
   and the time out kills no more (the clock stays at 0:00). Never in a release.
 - `make m27` / `make m27level STAGE=2`: maps 2-7's look (`tools/m27.py`: their palettes and the colours
-  they share), in `build/conv/m27`: the pictures those maps share (RoboCop's muzzle flash and shots as
-  a delta beside stage 1's, the enemies in one facing, the gunman up high, the explosion, the grenade,
-  the motorcycle's recolour table) and a map's scenery under its own palette. Stage 1's conversions
-  stay byte for byte (`tests/test_stage1_frozen.py`). `make stagepal STAGE=2` makes the palette dump
-  they read.
+  they share), in `build/conv/m27`. Stage 1's conversions stay byte for byte
+  (`tests/test_stage1_frozen.py`). `make stagepal STAGE=2` makes the palette dump they read.
 - `make playerlog [LONG=1]`: RoboCop's record under scripted inputs in MAME
   (`build/mame/player/player.txt`; `tools/playerlog.py` prints it).
 - Picture checks: `tools/openmsx_game.tcl` (a freshly powered machine, scripted keys, dumps where a
@@ -75,14 +178,36 @@ must anything generated in `build/`.
   models the VDP, from robocop2).
 - `tools/msxgrade.py`: the colour grades (robocop2's method) and a preview of them on a dump, next to
   an arcade frame.
-- `make test`: the tools' unit tests.
+
+The map numbers in the code and the docs are the arcade's own (its seven maps); the rounds above are
+the order the game plays them in: round 4 is map 4, round 5 map 3, rounds 7 to 9 maps 5 to 7.
 
 ## Documentation
 
-- [docs/PORT_PLAN.md](docs/PORT_PLAN.md): the port's approach and milestones.
-- [docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md): the study's plan, measurements and verdict.
+- [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0.md): release 1.0.0's notes.
+- [docs/PORT_PLAN.md](docs/PORT_PLAN.md): the port's approach, milestones and the game's flow.
+- [docs/FULL_PORT_PLAN.md](docs/FULL_PORT_PLAN.md): the whole game (maps 2-7, the bonus rounds, the
+  ending), step by step; the maps' research in [docs/dossiers/](docs/dossiers/).
 - [docs/ARCADE_ANALYSIS.md](docs/ARCADE_ANALYSIS.md): findings about the arcade game, with verified
   facts kept apart from inferences.
+- [docs/MSX_FEASIBILITY.md](docs/MSX_FEASIBILITY.md): the feasibility study's plan, measurements and
+  verdict.
+- [docs/ROM_BUDGET.md](docs/ROM_BUDGET.md) and [docs/ROM_ROOM_PLAN.md](docs/ROM_ROOM_PLAN.md): the 2 MiB
+  ROM's budget and room.
+- [docs/SOUND_PLAN.md](docs/SOUND_PLAN.md): the music and the sound effects.
+- [docs/SPEED_PLAN.md](docs/SPEED_PLAN.md): the MSX2/MSX2+ speed stage.
+- [docs/HANDOFF.md](docs/HANDOFF.md): the state of the work, for whoever continues it.
+- The design notes of single steps: [ENGINE2_PLAN](docs/ENGINE2_PLAN.md),
+  [F5_DESIGN](docs/F5_DESIGN.md), [M6C_DESIGN](docs/M6C_DESIGN.md),
+  [CHARACTERS_FIRST](docs/CHARACTERS_FIRST.md).
+
+## Credits
+
+- ROBOCOP: © 1988 Data East Corporation, licensed from Ocean Software Ltd. RoboCop: TM & © 1987 Orion
+  Pictures Corporation. So the arcade's title screen states, and the port shows that title screen with
+  its credits.
+- The arcade's own credits are kept in the ending, as the arcade shows them.
+- MSX port: Rodrigo G. M. Garcia, as the port's title screen and its ending name him.
 
 ## License and legal
 
@@ -93,8 +218,9 @@ must anything generated in `build/`.
   original game's code, graphics, music, sounds and texts belong to their respective rights holders,
   and RoboCop is a trademark of its owners. This project is an unofficial, non-commercial fan port,
   not affiliated with or endorsed by them.
-- The repository holds none of the original game's files: the tools read its data from the user's
-  own copy of the arcade ROM set. Anything released from this project will be free of charge, for
-  non-commercial use only.
-- Rights holders who want something removed can open an issue on the project's repository: it will
-  be taken down.
+- The repository holds none of the original game's files: the tools read its data from your own copy
+  of the arcade ROM set at build time. The released ROM contains material converted from the original
+  game; it is distributed free of charge, for non-commercial use only. The port has no sales, paid
+  tiers or donations.
+- Rights holders who want something removed can open an issue at
+  <https://github.com/rgmgbr/robocop-arcade-msxport/issues>: it will be taken down.
