@@ -10898,3 +10898,7 @@ Hard of 2026-11-14.
   drum's own job: mv_go waits for a field job (fo_jmeet). UX1a's course 252/255 exact (was 229/237); the pace 23.76 ticks a
   second, 82.7 % of MAG 0's. Left: a flying drum over magnet 0 (the hold cannot wait out its flight), and a grenade wiped
   by an exploding crate's restore (gren.asm; not the magnets: any machine at that timing). MAG6 next.
+- **MAG6 (V; branch mag6 b845b10, not merged; report build/archive/m2/f8/mag6.md):** a grenade flying through an exploding
+  crate is drawn into the explosion's cache (every machine; MAG5's 9 x 16 block gone, 627/629). The drum over magnet 0
+  waits on the order (checkframe: magnet over drum; drumvdp: drum over the page). MAG stays 0 (FS-A1GT with MAG 2: 82.6 %).
+  Open in the gate: SPD1's map 1, the Expert's map 7 FF_REC parting, c_m3's 8 held passes. MAG7 continues on the branch.
