@@ -112,7 +112,7 @@ Method: I cloned MAIN, now at cde7954 ("docs: F8d merged"). Since c44c2d9 the on
 - main + f10b3, merged with `git merge --no-commit`, using f10b3's inputs;
 - the f5x2 tip 42eaaba, which already contains main 4e1c860 (F8b7).
 
-Files are under /private/tmp/claude-501/-Users-rodrigogarcia-Library-Mobile-Documents-com-apple-CloudDocs-Projects-VSCode-Projects-msxports/7b14b162-83e2-4077-bca6-1d4010268986/scratchpad/romroom/sk/ (mk_main.log, mk_merge_f10b3.log, mk_f5x2.log, cen.py, used.py, pk.py).
+Files are under the session's scratchpad, romroom/sk/ (mk_main.log, mk_merge_f10b3.log, mk_f5x2.log, cen.py, used.py, pk.py).
 
 A. Banks used today: the plan is right (V)
 - mkrom on cde7954 says "242 of 256 banks hold data, 14 empty" and "20 slots left".

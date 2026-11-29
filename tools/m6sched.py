@@ -26,8 +26,7 @@ usage: m6sched.py [--main DIR] [--spawn FILE] [--out FILE] [--grid]
 import argparse, bisect, collections, gzip, os, re, statistics as S, sys
 from pathlib import Path
 
-MAIN = Path(os.environ.get("RCA_MAIN", "/Users/rodrigogarcia/Library/Mobile Documents/com~apple~CloudDocs/Projects/"
-                                        "VSCode Projects/msxports/robocop-arcade"))
+MAIN = Path(os.environ.get("RCA_MAIN", Path(__file__).resolve().parents[1]))   # the repository holding this script
 
 CONST = dict(
     # RD1's lab (V9938, V): a robot's update, both copies / one copy (the page built's copy only on the V9938 while
