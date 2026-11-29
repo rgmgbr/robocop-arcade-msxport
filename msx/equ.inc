@@ -253,6 +253,7 @@ o13_17:    equ FAR_AT+12       ;   (F8b5) the clamp pair's tick (msx/far6.asm tr
 sb_job17:  equ FAR_AT+15       ; (FIX32) the job's choice (msx/pvdp.asm pcl_sb)
 sb_st17:   equ FAR_AT+18       ; (FIX42) sb_stale (msx/vscroll_far.asm cy_slab)
 SB_JOB:    equ 96              ; (F8b) map 3's slabs' job (ed_job 96)
+edv16:     equ FAR_AT+24       ; (FIX49) msx/far16.asm's j_edv16: ED-209's voice (msx/ed209.asm ed_fight)
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands
 pm_band16: equ FAR_AT+6
@@ -369,6 +370,9 @@ pv_fix4:   equ FAR_AT+15       ;   cf2e: another object's command over their box
 pv_pics4:  equ FAR_AT+18       ;   cf2g: their pictures after the field's atlas (msx/gameinit_far.asm)
 vfh4:      equ FAR_AT+21       ;   b6v: gn_copy's hidden page while map 2's van has two pages (vf_on)
 pv_col4:   equ FAR_AT+24       ;   FIX23: the V9938's new column built, the pictures that meet it (scroll.asm fs38)
+omst18:    equ FAR_AT+45       ; (FIX49) msx/far18.asm's msx/omirror.asm: ED-209's job's steps 20-23, an enemy's
+omsp18:    equ FAR_AT+48       ;   spawn's virtual slot (msx/cold_far.asm x_en_spawn), the tick's (msx/far16.asm x_edt16)
+omtk18:    equ FAR_AT+51
 bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
 pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
 pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all

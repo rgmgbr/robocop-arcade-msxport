@@ -73,6 +73,12 @@ sd_life:
 ; replacement): the enemy from it in the working slot, the object from zero, then the record's fields,
 ; frame 1. IX -> the record at 8000h (sp_rec) on the return: en_spawn's type hooks read it there.
 x_en_spawn:
+        push af                 ; (FIX49) map 1's virtual object slot (msx/omirror.asm x_omsp)
+        ld c,a
+        ld a,FAR18_BANK
+        ld hl,omsp18
+        call fx_far
+        pop af
         push af
         and 07Fh
         call sp_rec
