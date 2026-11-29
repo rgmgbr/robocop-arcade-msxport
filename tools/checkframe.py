@@ -1609,24 +1609,27 @@ def main(argv: list[str]) -> int:
                 if 16 * c[0] < bx + bw and bx < 16 * c[0] + 16 and 16 * c[1] < by + bh and by < 16 * c[1] + 16:
                     x0, x1 = max(bx, 16 * c[0]), min(bx + bw, 16 * c[0] + 16)
                     y0, y1 = max(by, 16 * c[1]), min(by + bh, 16 * c[1] + 16)
-                    for y in range(max(0, y0 - VIEW_Y), min(PLAY_H, y1 - VIEW_Y)):
+                    for y in range(max(0, y0 - VIEW_Y - shk), min(PLAY_H, y1 - VIEW_Y - shk)):
                         for x in range(max(x_lo, x0 - cam), min(x_hi, x1 - cam)):
                             valid[y, x] = False
     elif "cr_jk" in lab and 0 < ram_b("cr_jk") <= len(boxes):   # (a stack's cells being redrawn: unchecked)
         jk_boxes = [boxes[ram_b("cr_jk") - 1]]
     for c0, r0, nc, nr in jk_boxes:
-        for y in range(max(0, 16 * r0 - VIEW_Y), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y)):
+        for y in range(max(0, 16 * r0 - VIEW_Y - shk), min(PLAY_H, 16 * (r0 + nr) - VIEW_Y - shk)):
             for x in range(max(x_lo, 16 * c0 - cam), min(x_hi, 16 * (c0 + nc) - cam)):
                 valid[y, x] = False
     for busy in [fo_busy_rect, bm_busy_rect] + gn_busy + bk_busy + df_busy:   # (an object's, the explosion's, a grenade's or the bike's job half done at the
         if not busy:                            # dump: its rectangle unchecked)
             continue
         bmx, bpy, bw, bh = busy
+        # (FIX47) on the vertical maps the rectangle is the scenery's: a shake (shk, a hostage killed) moves it with
+        # the scenery's lines, as the stage above. e_c3's t2809-t2812 on the C-BIOS MSX2+ (test143): the taker's job
+        # in step 54 at shk -4 left its union's last 4 lines (176-179) checked against the picture drawn before
         # (F8b7) on the vertical maps a box whose top lies above the view's first line (ring_line puts it 256 lines on)
         # wraps into the view: its lines past the ring's end are the view's first ones (map 3's clamp pair, its
         # frame 2's top 16 lines above the view: the job's last picture, drawn while ed_job is still 96, was checked)
         for wrap in ((0, 256) if vert else (0,)):
-            for y in range(max(0, bpy - wrap - VIEW_Y), min(PLAY_H, bpy - wrap - VIEW_Y + bh)):
+            for y in range(max(0, bpy - wrap - VIEW_Y - shk), min(PLAY_H, bpy - wrap - VIEW_Y - shk + bh)):
                 for x in range(max(x_lo, bmx - cam), min(x_hi, bmx - cam + bw)):
                     valid[y, x] = False
 
@@ -1984,7 +1987,15 @@ def main(argv: list[str]) -> int:
                     continue
                 on = o[4] if st & 0x40 else k
                 if not sv("SDO_ST", on):
-                    continue
+                    # (FIX47) a pickup taken in this tick still had its marker: the tick runs the objects in their
+                    # list's order (msx/solids.asm sdt_go: each object's punch, pick, drawing, then its marker), so the
+                    # crate's marker was placed over its pickup before the pickup's own turn took it (e_c3's t1456-t1458
+                    # on the HB-F1XDJ, test143: ST 0, the item still drawn, the marker shown). Accepted only then: its
+                    # pickup after the crate in the list, still drawn in the scenery (SDO_SH), and the tick's own
+                    # marker there (mk_n, mk_wx: msx/solids.asm sd_mark, cleared at each tick's start)
+                    if not (st & 0x40 and on > k and sv("SDO_SH", on) and "mk_n" in lab and ram_b("mk_n")
+                            and ram_w("mk_wx") == objs[on][1] - 7):
+                        continue
                 if st & 0x40 and sv("SDO_PT", on, 2) & 0x8000 and tk & 4:
                     continue
                 x, y, b = objs[on][1], objs[on][2], st & 7
