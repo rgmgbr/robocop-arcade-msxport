@@ -494,17 +494,9 @@ rs_mk:
         jr rs_pass
 
 en_emit:                        ; the enemies' rows after his in sat_buf (n_en; the slot up high's first),
-        xor a                   ; en_cut's pairs as their one-layer versions, within b_room
-        ld (n_en),a
-        ld a,(n_robo)
-        add a,a
-        add a,a
-        ld e,a
-        ld d,sat_buf/256
-        ld iy,db_blk+DB_LEN
-        call en_rows
-        ld iy,db_blk
-        jp en_rows
+        ld a,FAR18_BANK         ; en_cut's pairs as their one-layer versions, within b_room: FAR18's
+        call mapa               ; x_en_emit (PERF1, msx/enrows_far.asm). Both callers map their next bank
+        jp enem18               ; themselves (budget's bud_core, rs_pj): A000h is not given back
 
 ; --- cf4b: the second sprite table switched at a line (msx/swfar.asm's header; docs/CHARACTERS_FIRST.md).
 ; cf4c: the attribute table's writers (x_sat, en_pass, sat_seg) and the passes' work are FAR's; the colour
