@@ -1462,13 +1462,26 @@ bbx:
         jr nz,bbx_l7
         call bbx_pl
         ret c
-bbx_l7:                         ; (FIX39) map 7: else the entry's lob ($25's type 7, the same arcade picture: tile $0612
-        ld e,a                  ;   or $0613 at (x - 8, y - 8), as the bomb's), its pose by the tick count's bit 1
-        ld a,(st_map)           ;   (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's count of
-        cp 7                    ;   the ticks, its phase the port's own); bombs and lobs never share map 7's view
-        ld a,e                  ;   (FIX39b) maps 5-6: A kept (E), so DBM_SY + k is as before (bb_place stores it)
+bbx_l7:                         ; (FIX39; FIX45: maps 6-7) else the entry's lob, a type-7 bullet ($25's on map 7, $2D's
+        ld e,a                  ;   on map 5, $2A's on map 6: v2a_attack $C0CA's proj_spawn D6 $0718). One arcade picture
+        ld a,(st_map)           ;   by type: tile $0612 or $0613 at (x - 8, y - 8), as the bomb's; its pose by the tick
+        cp 7                    ;   count's bit 1 (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's
+        ld a,e                  ;   count of the ticks, its phase the port's own)
+        jr z,bbx_lb             ;   map 7: A not kept, as FIX39
+        ld a,(st_map)           ;   (FIX45) map 5 ($2D's lob): none, A kept, the lob stays a bullet. As the ball it cost
+        cp 6                    ;   the integration gate's map 5 fight 5.1 % (Expert) and 7.9 % (MSX2 x_m5) of its ticks/s:
+        ld a,e                  ;   the main thread's call (build/archive/m2/tb/fix45.md)
         jr nz,bbx_no
-        call bb_lob             ;   ($25's fight: the robots' bombs 311 lines under it, gone at once)
+        push de                 ;   (FIX39b, FIX45) map 6: A kept (E) when no lob is drawn, so DBM_SY + k is as before
+        call bbx_lb             ;   (bb_place stores it)
+        pop de
+        ret c
+        ld a,e
+        or a
+        ret
+bbx_lb:
+        call bb_lix             ;   (FIX45) B: the lob's index, the entries before B that draw no bomb this tick: the
+        call bb_lob             ;   lobs take the entries the bombs leave free, in order (map 6 shares the 4 entries)
         jr nz,bbx_no
         call bbx_pl
         ret nc
@@ -1821,6 +1834,25 @@ bl3:
         dec (hl)
 bl4:
         xor a
+        ret
+
+bb_lix:                         ; (FIX45) B = an entry (0-3) -> B = its lob's index: the entries before it whose flags
+        ld a,b                  ; (DBM_SP + j, as bb_place stored them this tick; bb_tiers' bits 1-2 aside) are not a
+        or a                    ; drawn bomb's (bit 0 without bit 6). A, D, HL spent; C, E kept
+        ret z
+        ld d,a
+        ld b,0
+        ld hl,DBM_SP
+blx1:
+        ld a,(hl)
+        and 041h
+        cp 1
+        jr z,blx2
+        inc b
+blx2:
+        inc hl
+        dec d
+        jr nz,blx1
         ret
 
 bb_v7:                          ; (FIX39, maps 5-7 since FIX39b; x_pjc's start since FIX39b, after both slots' en_upload into the set up_set) BB_V + the set:

@@ -50,3 +50,14 @@ st_edh | ed_job gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell 
 # courses replayed on test141's and test142's cheat ROMs: the FS-A1FX with the turbo, map 6 at tick 154 and map 7 at tick 180;
 # FIX43b's e_x6 (the Expert, map 6, tick 187) and FIX41's map 7 (tick 134, the Z80 machines) were the same bytes
 @LVD @LVD+1 @LVD+2 @LVD+3 @LVD+4 @LVD+10 @LVD+11 @LVD+12 @LVD+13 @LVD+14 @LVD+15 @LVD+16 @LVD+17 @LVD+18 @LVD+19 | CG2 cmd_p | the cage block in LVD takes a cage's job as the VDP frees (cg_try, cg_swap: maps 6-7)
+# (FIX45: FIX44's SPD1 partings e_p7 tick 106 and g_p7 tick 122, and fix45's own f_p7 tick 149 and g_p6 tick 155, the FS-A1FX
+# with the turbo and the FS-A1GT) the same cage job's other fields: the union of the VDP job under way, which sd_meet tests
+# (+5-+9: FIX44's cg_rowp starts a cage job inside a row job, so the union is the cage's from the tick the VDP frees), and the
+# picture's map x (+20, +21). Each parted after CG2 and the VDP command (cmd_p) had differed at that tick's start or the one
+# before, with every logic byte the same before it (trram: 105, 121, 148 and 154 ticks; unmasked, cmd_p differed first at
+# ticks 54 and 114 of the two fix45 pairs, 95 and 41 ticks before the logic)
+@LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 @LVD+20 @LVD+21 | CG2 cmd_p | the cage block's job: its union and its picture's map x, set as the VDP frees (cg_try, cg_swap, cg_rowp: maps 6-7)
+# (FIX45: FIX44's SPD1 parting h_p6 tick 277, the HB-F1XDJ) the fighters' solids job's cursor parts first (FF_Q; FF_REC the
+# same) where the VDP's other jobs stand apart: the solids' and gunmen's job (gn_ux, gn_nx) and the crates' redraw (cr_jk,
+# cr_js) differed at that tick's start or the one before, the VDP command's bytes not; every logic byte the same for 276 ticks
+FF_Q | gn_ux gn_nx cr_jk cr_js | the fighters' solids job stops where the VDP's other jobs (gn_*, the crates' cr_*) leave it (x_sd_feed)
