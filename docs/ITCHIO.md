@@ -136,12 +136,18 @@ The headings are short and in capitals, for Press Start 2P.
 <h2>THE DOWNLOAD</h2>
 <p>ROBOCOP_ARCADE_v1.0.0.ROM: 2,097,152 bytes (2 MiB), a Konami SCC MegaROM image.<br>SHA-256: 8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e</p>
 
-<h2>CREDITS AND LEGAL</h2>
+<h2>CREDITS</h2>
 <ul>
-<li>ROBOCOP: © 1988 Data East Corporation, licensed from Ocean Software Ltd. RoboCop: TM &amp; © 1987 Orion Pictures Corporation. So the arcade's title screen states, and the port shows that title screen with its credits. The arcade's own credits are kept in the ending, as the arcade shows them.</li>
-<li>MSX port: Rodrigo G. M. Garcia.</li>
-<li>The original game's code, graphics, music, sounds and texts belong to their respective rights holders, and RoboCop is a trademark of its owners. This is an unofficial, non-commercial fan port, not affiliated with or endorsed by them. The ROM contains material converted from the original game; it is distributed free of charge, for non-commercial use only.</li>
-<li>The port's own source code, tools and documentation are under the MIT License, copyright 2026 Rodrigo G. M. Garcia.</li>
+<li>ROBOCOP: &copy; 1988 Data East Corporation, licensed from Ocean Software Ltd. RoboCop: TM &amp; &copy; 1987 Orion Pictures Corporation, as the arcade's title screen states; the port shows that title screen with its credits.</li>
+<li>The arcade's own credits are kept in the ending, as the arcade shows them.</li>
+<li>MSX port: Rodrigo G. M. Garcia, as the port's title screen and its ending name him.</li>
+</ul>
+
+<h2>LICENSE AND LEGAL</h2>
+<ul>
+<li>The port's own source code, tools and documentation are released under the MIT License, copyright 2026 Rodrigo G. M. Garcia (the LICENSE file in the GitHub repository).</li>
+<li>ROBOCOP is a 1988 arcade game, &copy; Data East Corporation, licensed from Ocean Software Ltd.; RoboCop is TM &amp; &copy; 1987 Orion Pictures Corporation. The original game's code, graphics, music, sounds and texts belong to their respective rights holders, and RoboCop is a trademark of its owners. This is an unofficial, non-commercial fan port, not affiliated with or endorsed by them.</li>
+<li>The GitHub repository holds none of the original game's files: its tools read the data from your own copy of the arcade ROM set at build time. The released ROM and the screenshots contain material converted from the original game; they are distributed free of charge, for non-commercial use only. The port has no sales, paid tiers or donations.</li>
 </ul>
 
 <h2>REMOVAL</h2>
