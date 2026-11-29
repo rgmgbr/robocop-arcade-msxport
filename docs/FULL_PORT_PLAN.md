@@ -10793,3 +10793,9 @@ Hard of 2026-11-14.
   must wait for the slabs' job); ED-209's draw list is +$28 1 like the thugs' (the slots' order decides who is in
   front, so the checker's "ED-209 in front" holds only for some slots); map 7's right edge not met. FIX42 takes the
   first two.
+- **TRB1b (V; merged with trb1 as 7b6f91d; report build/archive/m2/pace/trb1b.md):** the FS-A1FX's R#7 write was map 2's
+  set-up (FAR7 si_loop) with the display off, 1 over 1: an immscan rule (line 199 ignored R#1's bit), fixed; gap3
+  exempts the turbo stub's VBL entry read; BB_V joins gates_logic (the picture cadence). FS-A1FX r8 (the big robots'
+  fight): 11.42/2.86 steps/pictures a second with the turbo, 8.29/1.56 with N held; r9 to the ending exact but map 7's
+  known edge. Main 7b6f91d: make rom (f2052350...) and make test pass. Open: the shutter's and the voices' play with the
+  turbo, not measured (TB141 must). FIX42 runs (map 3's top-row slabs, ED-209's order on map 1); then TB141.
