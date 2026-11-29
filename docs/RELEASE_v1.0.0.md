@@ -7,6 +7,16 @@ affiliated with or endorsed by them.
 
 Released 2026-11-29.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![The title screen](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/01_title.png)<br>The title screen | ![Round 1](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/02_round1_ed209.png)<br>Round 1, the downtown main street: RoboCop against ED-209 |
+| ![Round 4 on a turbo R](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/03_round4_magnets.png)<br>Round 4, the junk yard, on a turbo R: a magnet moving on its chain | ![Round 8](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/04_round8_robots.png)<br>Round 8: RoboCop against one of the two big robots |
+| ![Round 9](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/05_round9_last_fight.png)<br>Round 9: the last fight | |
+
+![The 2 MiB ROM of release 1.0.0, bank by bank](https://raw.githubusercontent.com/rgmgbr/robocop-arcade-msxport/v1.0.0/docs/media/rom_map_v1.0.0.png)
+
 ## The files
 
 | File | Size | SHA-256 |
