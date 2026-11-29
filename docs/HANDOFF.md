@@ -214,6 +214,11 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test141 SENT (2026-11-29 ~03h20, 96a23233):** the Z80's turbo (Panasonic MSX2+, OCM-PLD; N held at power-on
+       turns it off; FS-A1FX mapas 8/9 +39/+40 %), RoboCop behind map 3's flights on the turbo R, map 3's left-edge patch
+       (FIX41) and top-row slabs (FIX42). ref_int22 is the gate's reference. Asked: the SX-2 with the Pico+ under the
+       turbo, and what the Pico+'s and PicoVerse's own turbo options do. Next: map 7's right edge (20 pictures on the
+       turbo's r9), map 3's left-edge strip (escadas e1_d0048-52), ED-209's slot order on map 1, the turbo R magnets.
      - **test140 SENT (2026-11-28 ~21h20):** the lasers held on the MSX2/MSX2+ (the user's idea: mapa 8 +15 %, mapa 9
        +24 %), the red ball on mapas 7-9, the stairs' fix. Next: the map 3 left-edge patch, fault 2, the turbo R's extras.
      - **test139 SENT (2026-11-28 evening): the fixes for the user's test138 reports** (mapa 9's lift soft-lock and

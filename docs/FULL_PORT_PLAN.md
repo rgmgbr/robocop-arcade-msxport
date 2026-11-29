@@ -10805,3 +10805,10 @@ Hard of 2026-11-14.
   274 px); 9 held ticks per e_c3 run, none on SPD1's map 3. ED-209 against a gunman not built: the arcade orders them by
   obj_free's slots, which the port does not record (a slot mirror and a new bank). Main ec31179: make rom (0b1a48bc...)
   and make test pass. Next: TB141 (BRIEF_tb141.md).
+- **TB141 (V; test141 SENT 2026-11-29 ~03:20; report build/archive/m2/tb/tb141.md; ref_int22 merged 597c7fb):** product
+  96a23233..., cheat 797eb2d9.... Gate against ref_int21: 19 PASS, 3 FAIL (map 1's time-scripted walk, timing partings);
+  ref_int22 saved, gate2 22 PASS. The shutter and the voices: the same SCC wave bytes and burst spacing (within 0.6 lines)
+  on the Expert, the HB-F1XDJ and the FS-A1FX with the turbo and N held. r9 to the ending: Expert 1063/1063, HB-F1XDJ
+  1003/1004, FS-A1FX turbo 1158/1178 (all map 7's right edge, x 253-255); r8 exact. Pace: the Z80 machines as test140;
+  the turbo +39/+40/+20 % on mapas 8/9/1. Open: map 7's right edge, map 3's left-edge strip (escadas e1_d0048-52, TB140's
+  e1_d0058 class), e_c3's t2352 (36 px), ED-209's slot order on map 1, the turbo R magnets.
