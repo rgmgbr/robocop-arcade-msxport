@@ -155,14 +155,37 @@ mh_end:
         pop bc
         ld b,24                 ; (MAG8) a solid's redraw under way (msx/solids.asm x_sd_feed, cr_jk) goes on now, before
 mhe1:                           ; the picture, while it steps: a cell that waited for a magnet's job (x_mv_meet) tries
-        ld a,(cr_jk)            ; again at once, not at the next VBL (sd_wv). e_r4 on the FS-A1GT (MAG 2): a blinking
-        or a                    ; pickup under magnet 0 shown with 1 of its 2 cells new at t486. It stops when the redraw
-        jr z,mh_out             ; is done, makes no step (a cell under a picture: it waits as before) or after 24 feeds
-        push bc
+        call mh_fd              ; again at once, not at the next VBL (sd_wv). e_r4 on the FS-A1GT (MAG 2): a blinking
+        jr nz,mhe2              ; pickup under magnet 0 shown with 1 of its 2 cells new at t486. It stops when the redraw
+        or a                    ; is done, makes no step (a cell under a picture: it waits as before) or after 24 feeds
+        jr z,mh_out
+        if MG_SLIDE
+        push bc                 ; (MAG10) no step: a cell under a magnet's picture drawn waits (x_mv_meet), while that
+        call mh_free            ; magnet's job had drawn its band from the map's new tile: the cell shown half new
+        pop bc                  ; (e_r4 t612 on the FS-A1GT, 3 px at magnet 0's left edge). Each magnet drawn over the
+        jr z,mh_out             ; cell forgets its columns (mv_dfx's way), the cell is drawn now over it, and the hold's
+        call mh_fd              ; loop draws the magnet's whole picture again over the cell. A cell that still makes no
+        jr nz,mhe3              ; step waits as before (the magnet's picture is whole: its columns are drawn again at
+        or a                    ; the next want)
+        jr nz,mh_out
+mhe3:
+        ld b,MH_TRY
+        jp mh1
+        else
+        jr mh_out
+        endif
 mhe2:
+        djnz mhe1
+mh_out:
+        pop iy
+        pop ix
+        ret
+mh_fd:                          ; (MAG10, MAG8's feed) one feed of the solid's redraw, the VDP idle first: NZ when it
+        push bc                 ; stepped (cr_jc moved) and goes on; Z with A 0 when it is done, Z with A non-zero when
+mhf1:                           ; it made no step
         call vdp_busy
         rrca
-        jr c,mhe2
+        jr c,mhf1
         ld hl,(cr_jc)           ; (cr_jc, cr_js: its place)
         push hl
         ld a,(vbl_count)
@@ -174,16 +197,34 @@ mhe2:
         pop bc
         ld a,(cr_jk)
         or a
-        jr z,mh_out
+        ret z
         ld hl,(cr_jc)
-        or a
-        sbc hl,de
-        jr z,mh_out
-        djnz mhe1
-mh_out:
-        pop iy
-        pop ix
+        sbc hl,de               ; (carry clear: or a)
         ret
+        if MG_SLIDE
+mh_free:                        ; (MAG10) the waiting cell (cr_strip, cr_row): each magnet drawn over it (mvm_one, no
+        ld bc,0                 ; job running) forgets its columns (MG_DC bits 5-7); NZ when one did (IX, IY changed)
+mhr1:
+        push bc
+        call mv_ixb
+        pop bc
+        push bc
+        call mvm_one
+        pop bc
+        jr z,mhr2
+        ld a,(ix+MG_DC)
+        and 1Fh
+        ld (ix+MG_DC),a
+        inc c
+mhr2:
+        inc b
+        ld a,b
+        cp 3
+        jr c,mhr1
+        ld a,c
+        or a
+        ret
+        endif
 mv_dfx:                         ; (MAG7) once the drum's job is over (not ed_job 64-70), its union (msx/drumvdp.asm DFD + 5:
         ld a,(ed_job)           ; map x, line, width, lines; width 0 once taken here): every magnet drawn whose columns
         sub 64                  ; (map x - 279, 48 px) meet it forgets its columns (MG_DC bits 5-7, MG_DY kept). Its old
