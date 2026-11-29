@@ -19,8 +19,7 @@ game.
   - A lean engine of its own with robocop2's techniques and lessons. robocop2's modules are too
     entangled to lift; self-contained parts come over when needed.
   - Work files go to build/conv and build/rom. build/msx holds only the files sent to the user.
-- GitHub: rgmgbr/robocop-arcade-msxport, private (the user's decision, 2026-11-06). Making it
-  public is the user's call.
+- GitHub: rgmgbr/robocop-arcade-msxport, public (the user's decision; it was private from 2026-11-06).
   - Commit each finished step.
   - This repository is separate from robocop2's: never mix them.
 
