@@ -10747,8 +10747,14 @@ Hard of 2026-11-14.
   - the cheat chain's F5 fault was the harness (the ending within one sample): a round change now counts;
   - sprlines' "chars over 8" was the checker (map 7's ball, tier 2, counted as an enemy);
   - map 7: 7,137/7,142 exact (5 at the right edge, main's class).
+- **TB140 (V; merged): test140 SENT (2026-11-28 ~21h20).** prod 1b6e752d, cheat 145480de. Gate 22 PASS (ref_int21).
+  r9, f9 and r8 exact but 4 right-edge pictures (HB-F1XDJ); lasers held, the ball drawn, no hold over 16, no cage
+  missing. Pace (Expert): mapa 8 12.5 -> 14.4, mapa 9 12.7 -> 15.8, mapa 1 +1.5 %. The user's escadas replay on test140
+  parts but runs exact to its end (553/554).
+  - **New (V):** a no-key lab at the user's map 3 moment shows a lasting 27-px patch at x 8-12, lines 103-111, from
+    339.77 s; also on FIX40's ROM. Lead (I): bank 42's ed_job copying a 16-line cell across the scroll ring's seam. Next
+    to trace. Report: build/archive/m2/tb/tb140.md.
 - **Next:**
-  - TB140, running (BRIEF_tb140.md);
   - fault 2 (map 1's ED-209 over the window gunman); the right edge x 253-255 in map 7's fight; the cage at the view's
     top edge;
   - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);

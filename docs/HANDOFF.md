@@ -214,6 +214,8 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test140 SENT (2026-11-28 ~21h20):** the lasers held on the MSX2/MSX2+ (the user's idea: mapa 8 +15 %, mapa 9
+       +24 %), the red ball on mapas 7-9, the stairs' fix. Next: the map 3 left-edge patch, fault 2, the turbo R's extras.
      - **test139 SENT (2026-11-28 evening): the fixes for the user's test138 reports** (mapa 9's lift soft-lock and
        cages, the shutter's sample, mapa 5's slabs, mapa 7's frozen thug, the last boss's missiles, the dome robots'
        bombs and their silence off view, the missing VDP bullet). Next: the user's report, the lob's ball (their
