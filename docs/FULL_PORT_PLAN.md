@@ -10997,3 +10997,11 @@ Hard of 2026-11-14.
   apart), no TEST tag.
 - **The user testing test147 (~17:10):** RoboCop's guns too loud on the MSX2 and the MSX2+. VOL1 (BRIEF_vol1.md) lowers
   them to the arcade's balance against the music, measured from MAME, and builds test148.
+- **FINAL1 (merged 562592b):** PERF1's SND kept (the same chip values; Expert 0.3-0.9 ms a tick faster, HB-F1XDJ 0.3-0.8),
+  ref_int28, test149 (7bfb9b07...) through the gate and r9 on three machines; the release ROM untagged (8057d04d...), its
+  33 differing banks all moved labels (relmap.py). RELPLAY: the release ROM itself in normal play, r9 to the ending on the
+  Expert (1077/1077) and the FS-A1GT (1472/1472), r8 792/792, mapa 4's magnets 759/759. MAP2: the ROM's map in robocop2's
+  style.
+- **v1.0.0 RELEASED 2026-11-29 (~19:00):** tag v1.0.0 on 2e1c152, the GitHub release "ROBOCOP MSX 1.0.0" with
+  ROBOCOP_ARCADE_v1.0.0.ROM (8057d04d..., reproduced by make rom at the tag; the published asset's SHA-256 checked); the
+  repository public (the user's decision); no cheat ROM (the user's decision).
