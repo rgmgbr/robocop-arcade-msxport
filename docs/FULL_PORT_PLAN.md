@@ -10848,3 +10848,8 @@ Hard of 2026-11-14.
   1034/1034, FS-A1FX turbo 1175/1175). Gate vs ref_int23: 20 PASS, 2 FAIL: x_m5's speed rows after a timing parting at
   127.0 s (its log is main's to there; map 5 runs the old path), accepted as timing. Open: map 5's boss lob (b5_lob,
   type 7) is still a streak: FIX46.
+- **FIX46 (V; merged; report build/archive/m2/tb/fix46.md):** mapa 7's boss lob (b5_lob, type 7, REA $0718) is drawn as
+  the arcade's red ball; checkframe's LOB AS STREAK covers map 5. The boss fight's course 231/231 and 234/234 exact; the
+  ball's cost -0.38 % ticks a second on the Expert, -0.23 % on the HB-F1XDJ. SPD1's map 5 parted only at known gates; r9
+  1034/1034. Gate vs ref_int23: 19 PASS, 3 FAIL (e_m5/x_m5's rows after the timing parting at 127 s, FIX45's class).
+  Next: TB143 (FIX44, FIX45, FIX46).
