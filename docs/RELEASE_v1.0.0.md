@@ -56,21 +56,24 @@ Built from **[PLACEHOLDER: the commit]** with `make rom` and its defaults (MAG=2
 
 Game steps a second over the same recorded courses (the arcade runs 28.7):
 
-| Round | MSX2 (Gradiente Expert 2.0) | turbo R (Panasonic FS-A1GT) |
-|---|---|---|
-| 1 | 16.7 | 29.3 |
-| 4 | 25.8 | 27.9 (29.9 without the magnets) |
-| 8 | 14.4 | 26.8 |
-| 9 | 15.7 | 28.4 |
+| Round | MSX2 (Gradiente Expert 2.0) | MSX2+ (Sony HB-F1XDJ) | turbo R (Panasonic FS-A1GT) |
+|---|---|---|---|
+| 1 | 16.4 | 19.5 | 29.2 |
+| 4 | 26.0 | 25.6 | 27.9 (29.9 without the magnets) |
+| 5 | 16.4 | 18.0 | 28.6 |
+| 8 | 14.6 | 15.7 | 26.9 |
+| 9 | 15.8 | 15.9 | 28.4 |
 
-- Round 9's lift rides: about 12.6 steps a second on the MSX2, 13.0 on the MSX2+ and 17.7 on the
-  FS-A1FX with its turbo.
+- The Panasonic FS-A1FX (MSX2+) with its Z80 turbo: 21.5 steps a second on round 8 and 22.1 on
+  round 9.
+- Round 9's lift rides: about 12.7 steps a second on the MSX2, 13.1 on the MSX2+, 17.9 on the
+  FS-A1FX with its turbo and 24.9 on the turbo R.
 - Round 8's fight with the two big robots is the slowest place: about 6 steps a second on the MSX2.
 
 ## Known issues
 
 - Round 4 on the turbo R shows fewer pictures a second while the magnets move (about 12 to 15 in our
-  courses, against 22 to 28 without them); its game steps keep about 89 to 93 %.
+  courses, against 22 to 29 without them); its game steps keep about 90 to 93 %.
 - On the MSX2 and the MSX2+, while a synthesized effect's noise plays, the music's PSG voice that it
   borrows pauses (it may be heard in the drums).
 - When a window gunman is shot, his standing pose stays a moment before his fall shows: up to about a
