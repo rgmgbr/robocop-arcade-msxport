@@ -10933,3 +10933,7 @@ Hard of 2026-11-14.
   stays 0, no magnets), SND (its one FAIL was MAG 2's MGR byte: re-gate on MAG 0, about -0.4 ms on maps 1 and 3). The
   workflow cost about 2 % of the week (705 -> 716 W). Open: map 7's right edge, x 253-255, 3 pictures in r9 on the FS-A1FX
   with the turbo (FIX43's class; main has it too).
+- **The user's choice after PERF1 (2026-11-29 ~13:55): "B", render once a picture (BND1's R) as a real feature before the
+  release** (bound +7-10 % on mapas 8-9 on the MSX2/MSX2+, high risk; about 6 % of the week for it, the release's 4 %
+  kept; stop B at about 86 %). REND1 (a design workflow: two independent designs, then a judge's step plan;
+  BRIEF_rend1.md) runs beside FIX50 (mapa 9's right edge on the turbo, PERF1's sound package re-gated).
