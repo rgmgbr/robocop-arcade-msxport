@@ -625,7 +625,7 @@ cya3:
         jr c,cya_held           ; (dr1 < last)
         ld a,(rj_on)            ; (F7b) nor while a row job draws over a row the view would show: the row its ring row
         or a                    ; held (rj_row - 16 below dr1, + 16 above dr0) stays in dr0-dr1 until the job's end.
-        jr z,cya4               ; Map 4's lift ridden down, then up: map row 31's black cells over row 15 at the view's
+        jr z,cya4s              ; Map 4's lift ridden down, then up: map row 31's black cells over row 15 at the view's
         ld a,(rj_row)           ; top while the camera turned back up
         ld e,a
         ld a,(dr1)
@@ -636,11 +636,22 @@ cya3:
 cya5:
         sub 16                  ; A = the row leaving the ring: held when the view's first <= it <= its last
         cp b
-        jr c,cya4
+        jr c,cya4s
         ld e,a
         ld a,c
         cp e
         jr nc,cya_held
+cya4s:
+        ld a,(st_map)           ; (FIX42) map 3: nor while the slabs' job begun after a row's end under a slab runs
+        cp 3                    ; (SB_HLD 1), nor while that row's slab cells lack their picture in the rows the view
+        jr nz,cya4              ; would show (SB_HLD 2: cy_slab)
+        ld a,(SB_HLD)
+        rrca
+        jr c,cya_held
+        or a
+        jr z,cya4
+        call cy_slab
+        jr nz,cya_held
 cya4:
         pop hl
         ld (cam_y),hl
@@ -651,6 +662,56 @@ cya_held:
         ld hl,cam_yrem
         add a,(hl)
         ld (hl),a
+        ret
+
+; --- (FIX42) map 3's slabs and the rows coming in. A row job's end puts its row in dr0-dr1 (vr_done) and the next
+; row job may start at once; the slabs' job never starts while rj_on (msx/far17.asm sb_job, FIX34), so the camera
+; showed the new row without the slab over it (e_c3: the Expert's ticks 2184-2187, 274 px). sb_rdone (vr_done): a
+; drawn slab or clamp with cells in the row just drawn that its picture lacks sets SB_HLD 2; the next slabs' job sets
+; 1 at its start and 0 at its end (msx/far17.asm); x_cam_yapply holds while 1, and while 2 when such cells lie in
+; the rows the view would show
+sb_rdone:
+        ld a,(st_map)
+        cp 3
+        ret nz
+        ld a,(rj_row)
+        ld b,a
+        ld c,a
+        call cy_slab
+        ret z
+        ld a,2
+        ld (SB_HLD),a
+        ret
+cy_slab:                        ; B-C: map rows: NZ when a drawn entry of msx/far17.asm's SB_D (LF_RAM + 5, 5 entries) has
+        push bc                 ; cells in them the page holds but its picture lacks (sb_stale, dr0-dr1 set to B-C for
+        push ix                 ; the calls; BC, IX kept, DE, HL spent)
+        ld hl,(dr0)
+        push hl
+        ld a,b
+        ld (dr0),a
+        ld a,c
+        ld (dr1),a
+        ld ix,LF_RAM+5
+        ld c,0
+cys1:
+        push bc
+        ld a,FAR17_BANK
+        ld hl,sb_st17
+        call fx_far
+        pop bc
+        jr nz,cys2
+        ld de,5
+        add ix,de
+        inc c
+        ld a,c
+        cp 5
+        jr c,cys1
+        xor a
+cys2:
+        pop hl
+        ld (dr0),hl
+        pop ix
+        pop bc
         ret
 
 ; --- the sprites' limits at the camera: v_eby = cam_y + st_viewy - 7 (the world y of the play field's
@@ -807,6 +868,7 @@ vr_up:
 vr_set:
         call dr_jobs
         call fo_rdone           ; (the field objects on the rows' change: F5a's a9)
+        call sb_rdone           ; (FIX42) map 3: a slab over the row
         xor a
         ld (rj_on),a
 vr_nz:
