@@ -928,6 +928,7 @@ def main(argv: list[str]) -> int:
         ljob = rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
         cpic = np.load(cgz)["pic"]
         drawn_lifts = set()
+        drawn_boxes = []
         blocks = (lv, cg2) + tuple(lab[n] - 0xC100 for n in ("CG3", "CG4") if n in lab)   # (F12c21, F12c29) map 7's third and fourth blocks
         for bi, bo in enumerate(blocks):
             k = rc[bo + 12] & 15
@@ -945,6 +946,7 @@ def main(argv: list[str]) -> int:
             drawn_lifts.add(k)
             cx, cy = struct.unpack_from("<HH", rc, lf + 14 * k + 2)
             px = cx - 271
+            drawn_boxes.append((bi, k, ldl, ldh, lpl, px, cy))
             stage = stage.copy()
             for kk in range(ldh):
                 r = (ldl + kk - lpl) & 255
@@ -981,6 +983,26 @@ def main(argv: list[str]) -> int:
                 if inside and not others and k not in drawn_lifts:
                     mover_bad.append(f"CAGE NOT DRAWN (lift {k} at {cx},{cy}, inside the view: camera map x {cam}, "
                                      f"the view's first line {vtop})")
+            # (FIX44) a cage drawn but cut inside the view: the picture's rows (placed at its row 0's page line, +10) that
+            # the view shows, with pixels in the view's columns, must lie in its box drawn (+2 its first page line, +4 its
+            # lines). The box is cut to the rows the ring holds (dr0-dr1) at its job; a row drawn after it at the ring's
+            # edge can come into the view with the cage's part there missing, which the composition above (the box drawn
+            # only) took for exact
+            if not others:
+                for bi, k, ldl, ldh, lpl, px, ly in drawn_boxes:
+                    cols = [c for c in range(cpic.shape[1]) if cam <= px + c < cam + 256]
+                    w0 = ly - 79 + (((lpl - (ly - 79)) + 128) & 255) - 128   # row 0's world line: lpl's, nearest the lift's
+                    miss = []
+                    for r in range(cpic.shape[0]):
+                        pl = (lpl + r) & 255
+                        ln = w0 + r
+                        if not vtop <= ln < vtop + PLAY_H or not cols or not cpic[r, cols].any():
+                            continue
+                        if ((pl - ldl) & 255) >= ldh:
+                            miss.append(ln)
+                    if miss:
+                        mover_bad.append(f"CAGE CUT IN VIEW (block {bi}, lift {k}: {len(miss)} of its picture's rows in view "
+                                         f"outside its box drawn, lines {min(miss)}-{max(miss)}; the view's first line {vtop})")
     prz = Path(F["gren"]).parent / "press.npz"
     if prz.exists() and rcq.exists() and rdq3.exists() and "PRS" in lab and "LF_RAM" in lab and "PR_LEN" in lab \
             and ram_b("st_map") == 4:
