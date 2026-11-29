@@ -12,9 +12,10 @@
 ;   CS: the cell's core (px 6-9, opaque on all 16 rows) 4 times, x 128-131 of 608-671; JP: the cell's px 4, 5, 10, 11
 ;       (x 132-135 of 608-623), the joints' source.
 ; A move (old bottom map line A, new B, the view's first row's line T; the page line is the map line's low byte):
-;   the union of the old and new magnet's lines from BG (HMMM 32 px); the core (px 6-9) by one HMMM of the page onto
-;   itself shifted by B - A (down: DIY, after the union; up: before it) and, going down, its first B - A lines from CS;
-;   PS's phase bytes 2 and 5 over T to B - 12 (the knob's rows get the background there); the magnet: rows 0-4 LMMM
+;   the union of the old and new magnet's lines from BG (HMMM 32 px); the core (px 6-9) from CS onto T to B - 16, 48
+;   lines a command (FIX51: MAG9-S's HMMM of the page onto itself carried a projectile the VDP draws with the chain,
+;   and msx/vdp.asm pv_chk records no copy from a shown page onto one); PS's phase bytes 2 and 5 over T to B - 12 (the
+;   knob's rows get the background there); the magnet: rows 0-4 LMMM
 ;   TIMP, rows 5-14 HMMM (opaque), row 15 LMMM TIMP.
 ; Only when the page holds the magnet exact at its old y (mv_dok's "only the change"), all three columns in the page,
 ; both pictures within T to 447 and the view, nothing over its region (lv_obst, fo_jmeet), no flying drum and no crates'
