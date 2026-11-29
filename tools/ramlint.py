@@ -78,6 +78,8 @@ OWN_NAME = [
     (r"BU_.*|BF_.*", (5,), "play"),
     (r"LVD", (2, 3, 4, 5, 6, 7), "play"),          # LVD + 0-4: the VDP objects' shared box (msx/drum6.asm reads it)
     (r"LF_RAM|lf_.*", (4, 6, 7), "play"),          # the lifts: map 4's one, map 6's 6, map 7's 7 (msx/ram.inc LVD)
+    (r"PCQX|P1_.*", (3,), "play"),                 # (TRX1) FAR24's copy of the pieces (msx/pieces_r8.asm): map 3 on the
+                                                   #   R800 only, its keys at PCR + 0-56 (PCQX), its RAM P1_* (C7A0h-C832h)
     (r"PCR|PCQ", (2, 5), "play"),                  # (F12c30) the pieces' block: maps 2 and 5 (PC_MAPS 36); (F12c31) its keys, PC_MS
                                                    #   and PC_SET at PCQ (PC_SET+1 bytes), the rest the span pc_rest
     (r"CG_HLD|CG_HCN|CG_RT", (6, 7), "play"),       # (F12c30) CG3+5-+7 (msx/cagevdp.asm): maps 6-7 only
@@ -164,6 +166,8 @@ ALLOW = {
     frozenset(("BF_X", "DW_X")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
     frozenset(("BF_X", "DW_Y")): "map 5: the fight's anchors over the walk's windows, free from the hand-over on (BM3d)",
 }
+ALLOW.update({frozenset(("PCQX", "MAPRAM")): "(TRX1) PCQX is PCQ (C040h) in FAR7's build of msx/pieces.asm, which masks maps 2 and 5 "
+              "only; FAR24's copy, the one map 3 runs (on the R800), puts it at PCR (msx/pieces_r8.asm)"})
 # (FIX25) The every-map rule's pairs, read and found by design
 ALLOW.update({
     frozenset(("isr8_code", "SW_RAM")): "CPU alternatives: msx/isrfar.asm x_isr_copy puts the Z80's switch at SW_RAM, or on"
