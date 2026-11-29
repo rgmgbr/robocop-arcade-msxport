@@ -64,3 +64,11 @@ st_edh | ed_job gn_s gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's 
 # ticks; FF_REC alone parts, A 42 B 81, where the crates' redraw (cr_jk, cr_js, cr_row, cr_tile) and ed_job differed at
 # that tick's start or the one before: the VDP's jobs stood apart; I: the grenade job's three new far calls)
 FF_Q FF_REC | gn_ux gn_nx cr_jk cr_js | the fighters' solids job stops where the VDP's other jobs (gn_*, the crates' cr_*) leave it (x_sd_feed)
+# (FINAL1: SPD1's course g_p4, the FS-A1GT, main e938c47's cheat ROM against final1's with PERF1 SND: P1SND's FAIL at tick 56,
+# here at tick 91, the logic the same for 90 ticks) map 4's magnets on the R800 with MAG 2: the strips draw a magnet's move at
+# the picture's hold (msx/magfast.asm mf_all, x_mv_hold's start) or at the tick's job (mf_tick), and set its last row (MGR) and
+# its picture's y and columns (MG_DY, MG_DC: slot +6, +7, 8 bytes a slot). Two builds that show their pictures at other VBLs draw
+# the move at another tick: MGR A 18 B 19 and slot 0's MG_DY A 79 B 91, after the R#5 shown (CUR_R5: msx/isr.asm sets it when a
+# picture is shown) had differed at that tick's start or the one before. By address (FAR14's labels are not the main labels'):
+# MGR = LF_RAM+52..54 (each magnet's), the slots MGS = LF_RAM+56
+@LF_RAM+52 @LF_RAM+53 @LF_RAM+54 @LF_RAM+62 @LF_RAM+63 @LF_RAM+70 @LF_RAM+71 @LF_RAM+78 @LF_RAM+79 | CUR_R5 | map 4's magnets drawn by the strips at the picture's hold follow the picture cadence (mf_all, MAG 2: the R800)
