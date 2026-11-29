@@ -45,6 +45,15 @@ anything generated in `build/`.
 On the MSX2 and the MSX2+ the game runs slower than the arcade: about half its pace on the busiest
 rounds. The release notes give the measured figures.
 
+## Tested
+
+- **In emulation:** openMSX 22.0, on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the Sony
+  HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT (turbo R), and C-BIOS
+  0.31's MSX2 and MSX2+ machines. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp,
+  set robocop, "Robocop (World, revision 4)").
+- **On real hardware, by the author:** an SX-2 (an FPGA MSX2+ with KdL's OCM-PLD firmware) with the MSX Pico+
+  cartridge in slot 1, the PicoVerse 2350 cartridge, and an MSX2 Hotbit (V9938).
+
 ## Playing
 
 The game, in the arcade's order:

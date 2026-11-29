@@ -44,11 +44,12 @@ Built from **[PLACEHOLDER: the commit]** with `make rom` **[PLACEHOLDER: the opt
 
 ## Tested
 
-- In emulation (openMSX), on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the
-  Sony HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT
-  (turbo R), and C-BIOS 0.31's MSX2 and MSX2+ machines.
-- On real hardware, by the author. **[PLACEHOLDER: the machines and devices, if they are to be named;
-  else keep this line as it is.]**
+- **In emulation:** openMSX 22.0, on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the Sony
+  HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT (turbo R), and C-BIOS
+  0.31's MSX2 and MSX2+ machines. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp,
+  set robocop, "Robocop (World, revision 4)").
+- **On real hardware, by the author:** an SX-2 (an FPGA MSX2+ with KdL's OCM-PLD firmware) with the MSX Pico+
+  cartridge in slot 1, the PicoVerse 2350 cartridge, and an MSX2 Hotbit (V9938).
 
 ## The pace
 
