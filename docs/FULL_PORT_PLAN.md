@@ -10976,3 +10976,9 @@ Hard of 2026-11-14.
 - **REL1 (merged b16bb23):** README.md and docs/RELEASE_v1.0.0.md for v1.0.0, the scrub (build/archive/m2/rel1.md); the
   process lines dropped (993324e); Tested with openMSX 22.0, C-BIOS 0.31, MAME 0.289 and the author's real hardware
   (the user's order, 2e790cc); the magnets filled in (b3bdcb7). TB146, the release candidate, running.
+- **TB146 (V; report build/archive/m2/tb/tb146.md; merged 6c579b2 for its docs and tools): the release candidate, held
+  back.** Product 5d7e369e..., cheat bb78d5a9...; gate 22 PASS against ref_int27; r9 to the ending exact on the Expert,
+  the HB-F1XDJ, the FS-A1FX with the turbo and the FS-A1GT; r8 777, map 3 1061, e_r4 550 exact. One failure: UX1a's
+  course on the FS-A1GT 745/746, a magnet's chain band 18 px out of step in one shown picture (tick 524). REL1's list E
+  done (7f79fa2); the release notes' pace table measured (8f9f0af). FIX51 fixes the band and builds test147. Then SHOT1
+  (five screenshots and the ROM's map, BRIEF_shot1.md).
