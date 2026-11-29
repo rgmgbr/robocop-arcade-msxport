@@ -2172,13 +2172,14 @@ def main(argv: list[str]) -> int:
                 continue
             look = bz[f"b{(fl >> 3) & 1}"]
             sl = slots[k]
-            if fl & 0x40:   # (FIX39) map 7: the entry's lob, the k-th type-7 bullet without its spark (bud_far.asm bb_lob)
-                eb0 = lab["eb_tab"]
+            if fl & 0x40:   # (FIX39; FIX45 maps 6-7) the entry's lob: the j-th type-7 bullet without its spark, j the
+                eb0 = lab["eb_tab"]     # entries before k that draw no bomb (flags bit 0 without bit 6: bud_far.asm bb_lix)
                 lobs = [eb0 + 16 * i for i in range(6) if mem(eb0 + 16 * i) == 7 and mem(eb0 + 16 * i + 12) == 0]
-                if k >= len(lobs):
+                j = sum(1 for i in range(k) if mem(lab["DBM_SP"] + i) & 0x41 != 0x01)
+                if j >= len(lobs):
                     snotes['bb'] = snotes.get('bb', '') + ", a lob's ball NOT graded (no lob)"
                     continue
-                sl = lobs[k]
+                sl = lobs[j]
             bx = sx16((memw(sl + 3) + dx0 - lab["WORLD_X0"] - ram_w("spr_base")) & 0xFFFF)
             by = memw(sl + 6) - 256 + dy0 - 1
             if by & 255 == 216:
@@ -2348,6 +2349,17 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
+    # (FIX45) a type-7 lob ($2A's on map 6, $25's on map 7; the arcade draws one picture by type, the bombs' red ball)
+    # shown as a bullet's streak: on maps 6-7 a type-7 bullet without its spark on the bullets' plane (eb_tab +13 bit 0
+    # without bit 1) is LOB AS STREAK (msx/bud_far.asm bb_lob takes each lob off it into a ball's entry). Map 5's $2D lob
+    # is the same class, left a bullet for its speed cost (build/archive/m2/tb/fix45.md): add 5 here when the engine does
+    if "eb_tab" in lab and "DBM_SP" in lab and ram_b("st_map") in (6, 7):
+        ebl = lab["eb_tab"] - 0xE000
+        for k in range(lab["EB_N"]):
+            e = ram[ebl + k * lab["EB_LEN"]:ebl + (k + 1) * lab["EB_LEN"]]
+            if e[0] == 7 and not e[12] and e[13] & 3 == 1:
+                mover_bad.append(f"LOB AS STREAK (bullet {k} at {e[3] | e[4] << 8},{e[6] | e[7] << 8}: a bullet's streak, "
+                                 f"not the ball)")
     pic_bad = list(mover_bad) + pv_bad + split_bad + sol_bad   # (a picture the logic does not make, a set not the map's, a mover
                                          # not at its slot's place)
     arcade_order = "r_place" in lab
