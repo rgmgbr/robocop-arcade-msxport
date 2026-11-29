@@ -14,8 +14,8 @@ affiliated with or endorsed by them.
 | **[PLACEHOLDER: the ROM's file name]** | 2,097,152 bytes (2 MiB) | **[PLACEHOLDER: SHA-256]** |
 | **[PLACEHOLDER: any other file of the release, or delete this row]** | | **[PLACEHOLDER: SHA-256]** |
 
-Built from **[PLACEHOLDER: the commit]** with `make rom` **[PLACEHOLDER: the options, MAG=2 if round
-4's magnets move on the turbo R]** (README.md, "Building the ROM from your own arcade set").
+Built from **[PLACEHOLDER: the commit]** with `make rom` and its defaults (MAG=2: round
+4's moving magnets on the turbo R) (README.md, "Building the ROM from your own arcade set").
 
 ## Requirements
 
@@ -26,7 +26,8 @@ Built from **[PLACEHOLDER: the commit]** with `make rom` **[PLACEHOLDER: the opt
   and 2 MiB, an FPGA MSX that offers it, or an emulator (openMSX: `-romtype KonamiSCC`).
 - **MSX Pico+:** the mapper is "ROM_KON5" (Konami SCC). The ROM carries that tag at 4010h, so the
   Pico+'s firmware picks the mapper by itself.
-- **[PLACEHOLDER: MAGNETS, as in README.md's Requirements.]**
+- On a turbo R, round 4's magnets move on their chains as in the arcade (the R800 only; the round shows
+  fewer pictures a second there while they move).
 
 ## What is in 1.0.0
 
@@ -58,7 +59,7 @@ Game steps a second over the same recorded courses (the arcade runs 28.7):
 | Round | MSX2 (Gradiente Expert 2.0) | turbo R (Panasonic FS-A1GT) |
 |---|---|---|
 | 1 | 16.7 | 29.3 |
-| 4 | 25.8 | **[PLACEHOLDER: MAGNETS. 29.9 if they stand still, 25.2 if they move]** |
+| 4 | 25.8 | 27.9 (29.9 without the magnets) |
 | 8 | 14.4 | 26.8 |
 | 9 | 15.7 | 28.4 |
 
@@ -68,9 +69,8 @@ Game steps a second over the same recorded courses (the arcade runs 28.7):
 
 ## Known issues
 
-- **[PLACEHOLDER: MAGNETS. If they move on the turbo R:]** "Round 4 on the turbo R shows fewer pictures
-  a second while the magnets move (about 8 to 13 in our courses, against 22 to 29 without them); its
-  game steps keep about 81 to 84 %."
+- Round 4 on the turbo R shows fewer pictures a second while the magnets move (about 12 to 15 in our
+  courses, against 22 to 28 without them); its game steps keep about 89 to 93 %.
 - On the MSX2 and the MSX2+, while a synthesized effect's noise plays, the music's PSG voice that it
   borrows pauses (it may be heard in the drums).
 - When a window gunman is shot, his standing pose stays a moment before his fall shows: up to about a
