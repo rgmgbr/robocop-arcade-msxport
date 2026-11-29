@@ -262,6 +262,7 @@ pm_bmr16:  equ FAR_AT+12
 edt16:     equ FAR_AT+15       ;   (F7t3g) msx/ed209.asm x_ed_tick's first steps, the explosion before the grenades
 pm_bmo16:  equ FAR_AT+18       ;   (F7t3h) the explosion's picture over a press's band
 bmq16:     equ FAR_AT+21       ;   (F7t3h) msx/boom.asm bm_tick's request: not while a grenade's end is pending
+gbm16:     equ FAR_AT+27       ;   (MAG6) msx/gren.asm gj44-gj46: a grenade's union and the crates' explosion's box
 mg_tick:   equ FAR_AT          ; msx/far14.asm's (FAR14_BANK, F7t1e): map 4's magnets (msx/magnet.asm; lab 85 only)
 mv_step14: equ FAR_AT+3        ;   (F7t1f, msx/magvdp.asm) their picture's job's step, its want after the presses',
 mv_tick14: equ FAR_AT+6        ;   their pictures' load at the map's start, a solid's cell under them (sd_meet)

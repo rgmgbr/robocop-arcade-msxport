@@ -14,10 +14,15 @@ j_edt16:     jp x_edt16         ; (F7t3g) msx/ed209.asm x_ed_tick's first steps 
 j_pm_bmo16:  jp x_pm_bmo16      ; (F7t3h) the explosion's picture over a press's band: C, cmd_p's LMMM set (msx/press16.asm)
 j_bmq16:     jp x_bmq16         ; (F7t3h) msx/boom.asm bm_tick: may a request be taken now (below)
 j_edv16:     jp ed_voice        ; (FIX49) msx/ed209.asm ed_fight's voice, moved here for FAR's room
+j_gbm16:     jp x_gbm16         ; (MAG6) msx/gren.asm gj44-gj46: a grenade's union and the crates' explosion's box (below)
         if j_edv16-edv16
         error "msx/far16.asm: j_edv16 is not msx/equ.inc's edv16"
         endif
+        if j_gbm16-gbm16
+        error "msx/far16.asm: j_gbm16 is not msx/equ.inc's gbm16"
+        endif
         include "press_ram.inc"
+        include "gren_ram.inc"  ; (MAG6: the grenade job's union, gn_ux-gn_uh)
         include "press16.asm"
 
 xet_end:                        ; (F7t3h, msx/gren.asm gtk_end's test) A = a slot: FEh when its bullet is no longer a
@@ -307,3 +312,139 @@ ed_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4
         db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
 
+
+; (MAG6, from msx/gren.asm gj44-gj46) a grenade's job where its union meets the crates' explosion's box (msx/boom.asm:
+; ED-209 not come, the explosion shown or being taken off, its picture bm_df on the pages, so its cache taken), the
+; presses' pm_bmc way: E = 0 its cache into the scratch there (the background under its picture), 1 the scratch into
+; its cache there (the grenades' pictures in it: its next pictures and its end keep them), 2 its picture on the pages
+; over the scratch there (LMMM TIMP). C with cmd_p set, its command too; NC: none (no explosion, or no meet)
+x_gbm16:
+        ld a,(ED_PH)
+        or a
+        jp nz,gbm_no
+        ld a,(ED_PH+2)          ; (bm_on 2 or 3)
+        sub 2
+        cp 2
+        jp nc,gbm_no
+        ld a,(ED_PH+9)          ; (bm_df 1-6)
+        dec a
+        cp 6
+        jp nc,gbm_no
+        ld d,a
+        push de                 ; (D = bm_df - 1, E = the step)
+        ld hl,(ED_PH+3)         ; the columns: the box's map x - the union's (within -128..127, else apart)
+        ld de,(gn_ux)
+        or a
+        sbc hl,de
+        ld a,l
+        rla
+        sbc a,a
+        cp h
+        jp nz,gbm_pop
+        ld a,(gn_uw)
+        ld b,a
+        ld a,l
+        ld c,BM_W
+        call gbm_clip           ; (D: the first in the union, E: in the box, A: their columns)
+        jp c,gbm_pop
+        ld (cmd_p+8),a          ; NX
+        ld a,d
+        add a,GN_SX
+        ld (cmd_p+4),a          ; DX: the scratch's
+        ld a,e
+        ld (cmd_p),a            ; (the box's column: the cache's or the picture's x below)
+        ld a,(gn_uy)            ; the lines: the box's page line - the union's (modulo 256)
+        ld c,a
+        ld a,(gn_uh)
+        ld b,a
+        ld a,(ED_PH+5)
+        sub c
+        ld c,BM_H
+        call gbm_clip
+        jp c,gbm_pop
+        ld (cmd_p+10),a         ; NY
+        ld l,d
+        ld h,0
+        ld bc,GN_SY
+        add hl,bc
+        ld (cmd_p+6),hl         ; DY: the scratch's
+        ld l,e
+        ld h,0
+        ld bc,BM_Y
+        add hl,bc
+        ld (cmd_p+2),hl         ; SY: the cache's and the pictures' (BM_Y's lines)
+        xor a
+        ld (cmd_p+1),a
+        ld (cmd_p+5),a
+        ld (cmd_p+9),a
+        ld (cmd_p+11),a
+        ld (cmd_p+12),a
+        ld (cmd_p+13),a
+        pop de
+        ld a,e
+        cp 2
+        jr z,gbm_pic
+        ld a,(cmd_p)
+        add a,BM_CX
+        ld (cmd_p),a
+        ld a,0D0h               ; (HMMM)
+        ld (cmd_p+14),a
+        dec e
+        scf
+        ret nz                  ; (0: the cache into the scratch)
+        ld hl,(cmd_p)           ; (1: the scratch into the cache)
+        ld de,(cmd_p+4)
+        ld (cmd_p),de
+        ld (cmd_p+4),hl
+        ld hl,(cmd_p+2)
+        ld de,(cmd_p+6)
+        ld (cmd_p+2),de
+        ld (cmd_p+6),hl
+        scf
+        ret
+gbm_pic:                        ; (2: picture D's part: its x D * BM_W + the column)
+        ld a,(cmd_p)
+        inc d
+gbp1:
+        dec d
+        jr z,gbp2
+        add a,BM_W
+        jr gbp1
+gbp2:
+        ld (cmd_p),a
+        ld a,098h               ; (LMMM TIMP)
+        ld (cmd_p+14),a
+        scf
+        ret
+gbm_pop:
+        pop de
+gbm_no:
+        or a
+        ret
+gbm_clip:                       ; (msx/gren.asm gn_clip's) A = a part's offset from the union's start (signed), C =
+        ld e,0                  ; its size, B = the union's: D = its first in the union, E = its first cut off, A =
+        bit 7,a                 ; the union's part of it; C (flag): none
+        jr z,gbc1
+        neg
+        ld e,a
+        ld a,c
+        sub e
+        jr c,gbc_no
+        jr z,gbc_no
+        ld c,a
+        xor a
+gbc1:
+        ld d,a
+        ld a,b
+        sub d
+        jr c,gbc_no
+        jr z,gbc_no
+        cp c
+        jr c,gbc2
+        ld a,c
+gbc2:
+        or a
+        ret
+gbc_no:
+        scf
+        ret

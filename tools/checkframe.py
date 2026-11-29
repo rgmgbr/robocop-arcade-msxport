@@ -1477,7 +1477,7 @@ def main(argv: list[str]) -> int:
     if gnz.exists() and rfq.exists() and rdq2.exists() and "GNR" in lab and "ED_PH" in lab:
         # the thrower's grenades (msx/gren.asm): each slot's picture where it was drawn (its box's map x,
         # page line, picture, offset) over the stage, slot 1's over slot 0's; while a grenade's job runs (ed_job
-        # 32-43; b6f: 40-42 the other slot's background and picture, 43 none drawn) its union, and its old box,
+        # 32-46; b6f: 40-42 the other slot's background and picture, 43 none drawn; MAG6: 44-46 the explosion's cache) its union and old box,
         # unchecked
         gq = rfq.read_bytes()
         gjob = rdq2.read_bytes()[lab["ED_PH"] - 0xD000 + 6]
@@ -1487,7 +1487,7 @@ def main(argv: list[str]) -> int:
             # way, as when it waits for the V9938's page build in ed_job (the Expert's 310-312: the built page
             # flipped in without the ended grenade, its job parked; the same frames without the presses unchecked)
             pbms = rcq.read_bytes()[lab["LF_RAM"] + 51 - 0xC100]
-            if 32 <= pbms <= 43:
+            if 32 <= pbms <= 46:
                 gjob = pbms
         gpics = np.load(gnz)["pics"]
         for sl in range(2):
@@ -1496,16 +1496,16 @@ def main(argv: list[str]) -> int:
                 continue
             gl = gq[6 * sl + 3]
             gy, gf, go = ring_line(gl), gq[6 * sl + 4], gq[6 * sl + 5]
-            if 32 <= gjob <= 43 and gq[12] == sl:
+            if 32 <= gjob <= 46 and gq[12] == sl:
                 gn_busy.append((gx, gy, 18, 16))
             pic = gpics[gf & 3]
             m = pic != 255
             stage = stage.copy()
             for r in range(pic.shape[0]):   # (F7f2) row by row on the ring: a box across the view's top keeps the rows
                 paste(ring_line((gl + r) & 255), gx + go, pic[r:r + 1], m[r:r + 1])    # in it (were 256 lines down)
-            if not (32 <= gjob <= 43 and gq[12] == sl):     # (its job under way: its boxes unchecked)
+            if not (32 <= gjob <= 46 and gq[12] == sl):     # (its job under way: its boxes unchecked)
                 gn_draw.append((gx + go, gy, pic))
-        if 32 <= gjob <= 42:
+        if 32 <= gjob <= 46 and gjob != 43:     # (MAG6: 44-46 the crates' explosion's cache and picture)
             gn_busy.append((gq[18] | gq[19] << 8, ring_line(gq[20]), gq[21], gq[22]))
     gn_under = {}
     if bm_drawn and gn_draw:
