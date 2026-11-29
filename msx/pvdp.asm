@@ -2531,7 +2531,9 @@ PXF_BB:    equ PXF_C+15         ; (cf2f) 1: the page side the V9938's page being
 PXF_PT:    equ PXF_C+16         ; (cf2g) the box's part: 0 from its first line (2 after: a part past the vertical
 PXF_PS:    equ PXF_C+17         ;   ring's line 255 to do), 1 that part from line 0 (pxf_y01). (b6w) A write's pass:
 PXF_MK:    equ PXF_C+18         ;   1 every box's cache, then 2 every picture (a later box's cache took an earlier
-PXF:       equ PXF_C+20         ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
+PXF_KL:    equ PXF_C+20         ; (FIX50) pxf_xk's clip of x0, x1: [KL, KH) (KH 0: 256)
+PXF_KH:    equ PXF_C+21
+PXF:       equ PXF_C+22         ;   box's picture where they meet: map 2's bullet over his shot, a stale strip after D)
                                 ; (SPD7) PXF_MK: word, bit s set when pass 1 found slot s's box meeting the rectangle
                                 ;   (pxf_set). Pass 2 tests only those (pxf_bit), and none when it is 0: its tests are
                                 ;   pass 1's (pxf_box: the same 18-wide x, the same lines, nothing they read changed
@@ -2895,14 +2897,40 @@ pxb1b:
 pxb_vf:
         ld (ix+PXF_BB),0
         ld de,(d_base)
+        or a
+        sbc hl,de
+        ld a,(is9958)           ; (FIX50) the V9958's two pages with the view's x 0 at page x x0 > 0 (map 7's fight:
+        or a                    ; msx/gncopy.asm gcw) hold a box's columns at page x 256 to 255 + x0e at x 0 of either
+        jr z,pxb2               ; page, and none of them left of x0e at its own x. So two parts, each met and repaired
+        ld a,(cam_x)            ; on its own: [0, x0e) at its x - 256, then [x0e, 256) at its x. Before, the first was
+        sub e                   ; never met: ED-209's sliver (msx/ed25pic.asm) or the background's at x 0-2 left a
+        jr z,pxb2               ; box's cache stale (its old background drawn back over ED-209 at view x 253-255) or
+        inc a                   ; wiped its picture there unrepaired (PERF1's r9f d1804, d1808, d1852)
+        and 0FEh
+        ld (ix+PXF_KL),0
+        ld (ix+PXF_KH),a        ; (part 1: x0e)
+        push af
+        push hl
+        push iy
+        dec h
+        call pxb2k
+        pop iy
+        pop hl
+        pop af
+        ld (ix+PXF_KL),a        ; (part 0: from x0e)
+        ld (ix+PXF_KH),0
+        jr pxb2k
 pxb1:
         or a
         sbc hl,de
 pxb2:
+        ld (ix+PXF_KL),0        ; (FIX50: no clip)
+        ld (ix+PXF_KH),0
+pxb2k:
         ld (ix+PXF_BX),l
         ld (ix+PXF_BX+1),h
         ld de,PV_BW             ; x0 = max(box, page side), x1 = min(box + 18, page side + W)
-        call pxf_x01
+        call pxf_xk
         ret nc
         ld a,(iy+3)             ; y0 = max(box, page side), y1 = min(box + lines, page side + H)
         rrca
@@ -2966,7 +2994,7 @@ pxb_pic:
         ld (ix+PXF_BX),l
         ld (ix+PXF_BX+1),h
         ld de,16
-        call pxf_x01
+        call pxf_xk
         ret nc
         ld a,(ix+PXF_BB)        ; (cf2f, case 1) the page being built in its column's state: the picture kept
         or a                    ; out of the column, as gn_copy keeps every copy there (a repair's picture in it
@@ -3175,6 +3203,36 @@ pxx_n2:
         pop de
 pxx_no:
         or a
+        ret
+
+pxf_xk:                         ; (FIX50) pxf_x01, then x0, x1 kept within [KL, KH) (KH 0: 256); C when they meet
+        call pxf_x01            ; (pxf_x01's C: x0 0-255, x1 1-256)
+        ret nc
+        ld a,(ix+PXF_KL)
+        cp (ix+PXF_X0)
+        jr c,pxk1
+        ld (ix+PXF_X0),a        ; (x0 at least KL)
+pxk1:
+        ld a,(ix+PXF_KH)
+        or a
+        jr z,pxk3
+        ld c,a
+        ld a,(ix+PXF_X1+1)
+        or a
+        jr nz,pxk2
+        ld a,c
+        cp (ix+PXF_X1)
+        jr nc,pxk3
+pxk2:
+        ld (ix+PXF_X1),c        ; (x1 at most KH)
+        ld (ix+PXF_X1+1),0
+pxk3:
+        ld a,(ix+PXF_X1+1)
+        or a
+        scf
+        ret nz                  ; (x1 256: past x0)
+        ld a,(ix+PXF_X0)
+        cp (ix+PXF_X1)          ; (C: x0 < x1)
         ret
 
 pxf_y01:                        ; B = the box's lines: y0, y1 (page lines) of its part against the side's; C when
