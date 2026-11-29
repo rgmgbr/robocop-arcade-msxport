@@ -1191,6 +1191,16 @@ cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0:
         if (fx_cmd < tag_buf) | (fx_addr < fx_cmd+15) | (fx_addr+3 > tag_buf+32) | (tag_buf+32 > isr_own) | ((fx_addr+3 > fo_blk) & (fx_cmd < cr_jk+1)) | (cr_jk > VARS+09FFh)
         error "msx/ram.inc: fx_cmd and fx_addr not in tag_buf's 32 bytes, or over the field objects' state (fo_blk .. cr_jk), or that state past E9FFh"
         endif
+; (FIX49) map 1's object slot mirror and ED-209's job's gunmen (msx/omirror.asm), in bytes free on every map (tools/
+; ramlint.py --free N:27, N 1-7); written on map 1 only
+OM_RAM:    equ 0CE52h
+om_vs:     equ OM_RAM          ; 7: each logic slot's virtual object slot (the arcade's lowest free of 30 at its spawn)
+om_ved:    equ OM_RAM+7        ; ED-209's (FFh: none)
+om_redo:   equ OM_RAM+8        ; 1: a gunman's copy cut at ED-209's box: its picture to be drawn again
+om_cut2:   equ OM_RAM+9        ; 1: the strip's second part next (its columns outside ED-209's box)
+om_st:     equ OM_RAM+10       ; the job's step's gunmen done (bit k)
+om_j:      equ OM_RAM+11       ; the step's gunman
+om_cb:     equ OM_RAM+12       ; 15: the step's command
 HIDE_Y:    equ VIEW_Y+216      ; (maps 1 and 5's hide_y) a sprite wholly off the screen: display line y + 1 - R#23 = 217, under
                                ; the 212 lines (and 216 after the y 216 rule's move, still under them)
 ; (BM1b) the dome robots' bombs' own slots (msx/far27.asm; RBV 1, map 5 only), DBM_N of DBM_LEN bytes (eb_tab's layout

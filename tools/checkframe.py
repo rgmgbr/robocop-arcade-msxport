@@ -563,6 +563,7 @@ def main(argv: list[str]) -> int:
         adj = ((regs[18] & 15) ^ 7) - 7
         x_lo, x_hi = max(0, adj), min(256, 256 + adj)
     fo_busy_rect = None
+    fo_pix = {}                         # (FIX49) each field object's pixels drawn: (page line, map x, colour)
     atl = {p: np.load(f) for p, f in F["field"].items() if f.exists()}
     if 10 in atl and "fo_pic" in lab:
         # the play-field objects (msx/field.asm): each one's picture drawn (fo_pic, fo_dy) in its
@@ -614,6 +615,7 @@ def main(argv: list[str]) -> int:
                     rx = ox + u
                     if c and 0 <= rx < rw and cap >> (((mx + rx) >> 4) - c0) & 1:
                         stage[py + ry, mx + rx] = c
+                        fo_pix.setdefault(k, []).append((py + ry, mx + rx, int(c)))
     def ring_line(py: int) -> int:
         # a VDP-drawn object's page line (8 bits: the explosion's, a grenade's, the bike's) as the map line
         # the view shows it on: itself on the maps of one page; on the vertical maps (a page line is a
@@ -1659,6 +1661,20 @@ def main(argv: list[str]) -> int:
             ed = np.load(F["ed209"])
             ex, ey = rw(o + 20), rw(o + 2)
             df, dface, dgf, dfl, dsm = (rb(o + 22 + i) for i in range(5))
+            # (FIX49) map 1's object slot mirror (msx/omirror.asm, the dump's .ramcd): a gunman's copy cut at its box asks
+            # for its picture again (om_redo, then ex_dfl bit 7): its box unchecked till that job is over; a gunman whose
+            # virtual slot comes after its own is drawn over it (the arcade's draw list 1: the later slot on top)
+            om = None
+            rcd = Path(prefix + ".ramcd")
+            if "om_vs" in lab and rcd.exists():
+                rc = rcd.read_bytes()
+                om = (list(rc[lab["om_vs"] - 0xC000:lab["om_vs"] - 0xC000 + 7]), rc[lab["om_ved"] - 0xC000],
+                      rc[lab["om_redo"] - 0xC000])
+            if dfl & 0x80 or (om and om[2]):
+                ccx, ccw = rw(o + 27), rb(o + 29)
+                ed_open = (max(0, top), min(PLAY_H, top + lab["ED_BOX_H"]),
+                           max(x_lo, ccx - WORLD_X0 - cam), min(x_hi, ccx - WORLD_X0 - cam + ccw))
+            dfl &= 0x7F
             bx0, _, bw, _ = (int(v) for v in ed["boxes"][dface])
             anc = ed["anchors"][dface]
             def ed_put(k, px, py):
@@ -1681,6 +1697,13 @@ def main(argv: list[str]) -> int:
             ed_put(8 + dgf - 1, ex + (-gx if dface else gx), ey + gy)
             if dsm:
                 ed_put(11 + dsm - 1, ex, ey + int(ed["smoke_dy"][df - 1]))
+            if om and om[1] != 255:
+                for k in range(5):
+                    if om[0][k + 2] != 255 and om[0][k + 2] > om[1]:
+                        for ly, mxx, c in fo_pix.get(k, []):
+                            sy, sx = ly - VIEW_Y, mxx - cam
+                            if 0 <= sy < PLAY_H and x_lo <= sx < x_hi and valid[sy, sx]:
+                                exp_idx[sy, sx] = c
     # a grenade goes over ED-209 (since test70 its picture's job draws a grenade again over it)
     for gpx, gy, pic in gn_draw:
         for v in range(16):
