@@ -1006,6 +1006,13 @@ nvb1:
 ; --- the interrupt routine: msx/far9.asm bisr_rom's, with the palette asked (ND_PALQ) written at the VBL
 nisr_on:
         di
+        ld a,(TB_KIND)          ; (TRB1) a Z80 turbo: the standard clock from here, the game's routines' exits too
+        and 3                   ; (TB_MODE 1: msx/cold_far.asm x_tb_isr)
+        jr z,nio_tb
+        ld a,1
+        ld (TB_MODE),a
+        out (041h),a
+nio_tb:
         ld hl,IM2_TAB
         ld de,IM2_TAB+1
         ld bc,256

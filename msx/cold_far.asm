@@ -210,6 +210,185 @@ vdd1:
         out (VDP_CTRL),a
         ret
 
+; --- (TRB1) the Z80's turbo, used when the machine has one (the user's decision, 2026-11-28): the Panasonic MSX2+
+; FS-A1WX, FS-A1WSX and FS-A1FX at 5.37 MHz (switched I/O ID 8: port 41h bit 0 = 0 for 5.37 MHz, bit 2 = 0 when the
+; turbo exists, map.grauw.nl's I/O ports and openMSX's MSXMatsushita), and the OCM-PLD machines (1chipMSX, Zemmix Neo,
+; SX-2, SM-X: their ID 212 answers 2Bh, and their own ID 8 is the Panasonic's, KdL's swioports.vhd). The turbo is the
+; main program's only: the game's interrupt routines run at the standard clock (x_tb_isr's stubs), so the split, the
+; switch and the effects' line events keep the 3.58 MHz timing they were measured with; the front, the bonus rounds,
+; the set-up and the ending run at 3.58 MHz too. docs/SPEED_PLAN.md section 13; build/archive/m2/pace/trb1.md.
+x_vdp_tb:                       ; (msx/far19.asm j_vdp_det19: restart's, interrupts off) the standard clock at every
+        ld a,(TB_KIND)          ; restart (ID 8 selected since x_tb_detect: port 41h bit 0 = 1, 3.58 MHz, before
+        and 3                   ; x_vdp_detect's S1_GAP turns; the game's interrupts give the turbo back, msx/isrfar.asm
+        jr z,xvt1               ; xic_tb), the VDP's ID, then the turbo looked for at the first restart after power-on
+        ld a,1
+        out (041h),a
+xvt1:
+        call x_vdp_detect
+        ld a,(TB_KIND)
+        or a
+        ret nz
+x_tb_detect:
+        ld a,080h               ; none, unless found below
+        ld (TB_KIND),a
+        ld a,(cpu_r8)
+        or a
+        ret nz                  ; the turbo R: the R800 (msx/turbor.asm)
+        ld a,(is9958)
+        or a
+        ret z                   ; the V9938: none (TB_RAM is its cmd_stopg copy's room)
+        in a,(0AAh)
+        and 0F0h
+        or 4
+        out (0AAh),a            ; keyboard row 4
+        in a,(0A9h)
+        and 8
+        ret z                   ; N held at power-on: no turbo, the switched I/O ports never touched
+        in a,(040h)
+        cpl
+        ld c,a                  ; the switched device selected now (its ID; 0 when none answers)
+        ld b,081h
+        ld a,0D4h
+        out (040h),a
+        in a,(040h)
+        cp 02Bh
+        jr nz,xtd_p
+        ld a,1                  ; an OCM-PLD: smart command 01h, Turbo Pana Redirection off (KdL's default), so that
+        out (041h),a            ; its ID 8 gives the true 5.37 MHz, not the custom speed
+        inc b
+xtd_p:
+        ld a,8
+        out (040h),a
+        in a,(040h)
+        cp 0F7h
+        jr nz,xtd_none
+        in a,(041h)
+        and 4
+        jr nz,xtd_none          ; ID 8 without the turbo (the turbo R, the other Panasonic machines)
+        push bc
+        ld a,1
+        out (041h),a            ; 3.58 MHz
+        call tb_count
+        push hl
+        xor a
+        out (041h),a            ; 5.37 MHz
+        call tb_count
+        ld a,1
+        out (041h),a            ; 3.58 MHz again (the front's)
+        pop de                  ; DE: the count at 3.58 MHz, HL: with the turbo
+        add hl,hl
+        add hl,hl
+        ld b,h
+        ld c,l                  ; 4 x the turbo's
+        ld h,d
+        ld l,e
+        add hl,hl
+        add hl,hl
+        add hl,de               ; 5 x the standard's
+        or a
+        sbc hl,bc
+        jr nc,xtd_off           ; the turbo's count at most 1.25 times: the clock did not change
+        add hl,bc
+        add hl,de
+        add hl,de               ; 7 x
+        or a
+        sbc hl,bc
+        pop bc
+        jr c,xtd_none           ; over 1.75 times: another clock (a custom speed), not this one
+        ld a,b
+        ld (TB_KIND),a          ; ID 8 stays selected: the stubs switch through its port 41h
+        ret
+xtd_off:
+        pop bc
+xtd_none:
+        ld a,c
+        out (040h),a            ; the device that was selected (map.grauw.nl's example)
+        ret
+
+tb_count:                       ; HL = the turns of a 264-T loop (with the M1 waits) from one VBL flag (S#0 bit 7, R#15 0,
+        in a,(VDP_CTRL)         ; interrupts off) to the next: 226 a frame at 3.58 MHz and 60 Hz, 339 at 5.37 MHz
+tbc0:
+        in a,(VDP_CTRL)
+        rlca
+        jr nc,tbc0
+        ld hl,0
+tbc1:
+        ld b,16
+tbc2:
+        djnz tbc2
+        inc hl
+        in a,(VDP_CTRL)
+        rlca
+        jr nc,tbc1
+        ret
+
+x_tb_isr:                       ; (msx/isrfar.asm x_isr_copy through fx_far, a turbo found) the stubs into TB_RAM; the
+        ld hl,tb_stubs          ; split's, the switch's and the effects' routines enter through them and leave through
+        ld de,TB_RAM            ; tbs_out (their copies in RAM only: the ROM's bytes and the other machines' unchanged)
+        ld bc,TB_LEN
+        ldir
+        ld hl,ISR_RAM+1
+        ld de,TB_RAM
+        call xti_jp
+        ld hl,SW_RAM+1
+        ld de,TB_RAM+tbs_sw-tb_stubs
+        call xti_jp
+        ld hl,PCM_ISR+4
+        ld de,TB_RAM+tbs_pc-tb_stubs
+        call xti_jp
+        ld de,TB_RAM+tbs_out-tb_stubs
+        ld hl,ISR_RAM+TB_SPEI
+        call xti_jp
+        ld hl,SW_RAM+TB_SWEI
+        call xti_jp
+        ld hl,PCM_ISR+TB_PCEI
+xti_jp:                         ; jp DE written at HL (over ld a,1 and out's first byte; over ei and reti)
+        ld (hl),0C3h
+        inc hl
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ret
+
+tb_stubs:                       ; (run at TB_RAM) each routine's 10 bytes from its ld a,1 to its read of S#1, the
+tbs_sp:                         ; standard clock first (ID 8's port 41h bit 0 = 1, with the A of R#15's 1): the split's
+        ld a,1
+        out (041h),a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a        ; R#15 = 1
+        in a,(VDP_CTRL)         ; S#1
+        jp ISR_RAM+11
+tbs_sw:                         ; the switch's
+        ld a,1
+        out (041h),a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        jp SW_RAM+11
+tbs_pc:                         ; the effects'
+        ld a,1
+        out (041h),a
+        out (VDP_CTRL),a
+        ld a,08Fh
+        out (VDP_CTRL),a
+        in a,(VDP_CTRL)
+        jp PCM_ISR+14
+tbs_out:                        ; their exits: TB_MODE's clock (0, the turbo), then the routine's own ei and reti
+        push af
+        ld a,(TB_MODE)
+        out (041h),a
+        pop af
+        ei
+        reti
+tbs_mode:
+        db 0
+TB_LEN:    equ $-tb_stubs
+        if (TB_RAM+tbs_mode-tb_stubs-TB_MODE) | (TB_RAM+TB_LEN > SW_RAM)
+        error "msx/cold_far.asm: the Z80 turbo's stubs past TB_MODE or into SW_RAM"
+        endif
+
 ; --- a hostage killed (F5's b2; MAP2_TRUTH.md 5.5; msx/far6.asm ho_died asks for both)
 ; RoboCop's state 2 (player_st2 $17D9E): 49 ticks still, no control; then state 0 (its change asked in the
 ; 49th, made at the next tick's start). The arcade draws him standing (player_frames' state 2 at $19102: the

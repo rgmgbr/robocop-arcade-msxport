@@ -13,6 +13,10 @@ before the interrupt routine's FH branch (ISR_RAM, FAR2's isr_rom to is_gapx) wi
 the last S#1 read. That is the VBL entering the routine: R#19's line is passed, the read cannot take
 FH, and its "no FH" way writes R#15 at once. A short gap anywhere else fails, FH risen or not: a read
 that took no FH in this run may take one in another.
+With a Z80 turbo (TRB1: msx/cold_far.asm x_tb_isr, the build's TB_RAM) the routine is entered through the split's
+stub in TB_RAM (tbs_sp: the standard clock, R#15 = 1, the same read of S#1, then jp ISR_RAM+11): its read is the
+VBL's entry read moved there, exempt the same way (TB_RAM to TB_RAM + tbs_sw - tb_stubs, no FH; TRB1b). The stubs'
+labels come from the labels file that has tb_stubs and tbs_sw; a build with TB_RAM and without them fails.
 
 BASE: the ROM's path without its extension (its labels beside it).
 Prints a line a (log, PC, FH) group, then "PASS|FAIL gap3: ... least w/W ... us".
@@ -20,11 +24,12 @@ Prints a line a (log, PC, FH) group, then "PASS|FAIL gap3: ... least w/W ... us"
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gatelib import TPU, Labels, run_main, short, tl_frames, verdict, tl_map_fault  # noqa: E402
+from gatelib import LABEL, TPU, GateError, Labels, run_main, short, tl_frames, verdict, tl_map_fault  # noqa: E402
 
 W_MIN, WW_MIN = 21.0, 29.0          # us: the Hotbit's rule (robocop2)
 
@@ -57,9 +62,29 @@ def groups(path: str) -> dict:
     return out
 
 
+def entries(lab: Labels) -> list:
+    """The VBL's entry reads' places [(from, to)]: the split's routine in ISR_RAM and, in a build with the Z80
+    turbo's stubs, the split's stub in TB_RAM (tbs_sp)."""
+    out = [(lab("ISR_RAM"), lab("ISR_RAM") + lab("is_gapx", "far2") - lab("isr_rom", "far2"))]
+    if "TB_RAM" in lab.by["main"]:
+        for path in sorted(glob.glob(glob.escape(lab.base) + ".*.labels")):
+            d = {}
+            with open(path) as f:
+                for line in f:
+                    m = LABEL.match(line)
+                    if m and m.group(1) in ("tb_stubs", "tbs_sw"):
+                        d[m.group(1)] = int(m.group(2), 16)
+            if len(d) == 2:
+                out.append((lab("TB_RAM"), lab("TB_RAM") + d["tbs_sw"] - d["tb_stubs"]))
+                break
+        else:
+            raise GateError("%s has TB_RAM and no labels file with tb_stubs and tbs_sw" % os.path.basename(lab.base))
+    return out
+
+
 def run(lab: Labels, logs: list, gate: str = "gap3", maps: dict | None = None) -> tuple:
     """maps: {log: the map its scene shows} (gatelib.tl_map_fault)"""
-    entry = (lab("ISR_RAM"), lab("ISR_RAM") + lab("is_gapx", "far2") - lab("isr_rom", "far2"))
+    entry = entries(lab)
     out, wrong = [], []
     for p in logs:
         f = tl_map_fault(p, maps[p]) if maps and p in maps else None
@@ -74,7 +99,7 @@ def run(lab: Labels, logs: list, gate: str = "gap3", maps: dict | None = None) -
             ws = sorted(x[0] for x in l if x[0] is not None)
             wws = sorted(x[1] for x in l if x[1] is not None)
             bad = sum(1 for x in l if (x[0] is not None and x[0] < W_MIN) or (x[1] is not None and x[1] < WW_MIN))
-            exempt = not fh and entry[0] <= pc < entry[1]
+            exempt = not fh and any(a <= pc < b for a, b in entry)
             out.append("    %04x %-16s %-5s %6d  w %s  W %s  %d%s" % (
                 pc, lab.pc_name(pc), "FH" if fh else "no FH", len(l),
                 ("%.1f/%.1f" % (ws[0], ws[-1])) if ws else "-", ("%.1f/%.1f" % (wws[0], wws[-1])) if wws else "-",

@@ -170,6 +170,8 @@ ALLOW.update({frozenset(("PCQX", "MAPRAM")): "(TRX1) PCQX is PCQ (C040h) in FAR7
               "only; FAR24's copy, the one map 3 runs (on the R800), puts it at PCR (msx/pieces_r8.asm)"})
 # (FIX25) The every-map rule's pairs, read and found by design
 ALLOW.update({
+    frozenset(("isr8_code", "TB_MODE")): "CPU alternatives (TRB1): the Z80 turbo's stubs (msx/cold_far.asm x_tb_isr) at"
+        " TB_RAM-TB_MODE (D06Ah-D0A1h) on a Z80 with a V9958, or on the R800 only its routine at ISR8_AT",
     frozenset(("isr8_code", "SW_RAM")): "CPU alternatives: msx/isrfar.asm x_isr_copy puts the Z80's switch at SW_RAM, or on"
         " the R800 (xic_r8) only the R800's routine at ISR8_AT (9Ch bytes; the vertical maps' CAh); the Z80 alone arms"
         " the switch",

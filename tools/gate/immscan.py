@@ -10,8 +10,16 @@ Each write is placed on the raster (gatelib's grid) and counted by where it land
     R#1 write is the header's (tl.tcl writes R#1 as it was when the log began; b6k: a log begun inside a
     round change's set-up, the display off since fx_restart, had its set-up's writes counted as shown),
     on for a log without one;
-  - A SHOWN LINE WITH THE DISPLAY ON, or line 199 inside its active area: a glitch. The gate fails on
-    any; the first of each log are listed (frame, line, tick, the write).
+  - A SHOWN LINE WITH THE DISPLAY ON (line 199 inside its active area included): a glitch. The gate fails
+    on any; the first of each log are listed (frame, line, tick, the write).
+Line 199 follows R#1's display bit as the other shown lines do (TRB1b): the split's display off lands in
+line 199 and acts from line 200, so the split's own writes in line 199 still count as shown (the write's
+line keeps the old bit). Until TRB1b line 199 counted as shown whatever the bit: on the FS-A1FX with the
+Z80's turbo, map 2's set-up (FAR7 si_loop through wrreg, interrupts off, R#1 = 34 since the play exit's
+VBL 74 frames before the next split) wrote R#7 = 1 (it was 1) at line 199/342, and was counted as shown.
+The same write lands at lines 16-252 on the other machines, the display off there too.
+A known limit (I): with the display off a line shows the border (R#7's colour); an R#7 or border palette
+change there would show, and the log has no R#7 nor palette state at its start to tell.
 The log's first frame is partial and left out. On a shown line the whole line counts as active.
 
 Prints a line a log, then "PASS|FAIL immscan: N writes at once in a shown line with the display on ...".
@@ -51,7 +59,7 @@ def analyse(path: str) -> tuple:
             c[PLACES[1]] += 1
         elif ln == PLAY_END and x >= active(h_of(r18))[1]:
             c[PLACES[2]] += 1
-        elif ln == PLAY_END or bl:
+        elif bl:
             c[SHOWN] += 1
             shown.append((k, ln, x, "%s%s=%s" % (kind, num, val)))
         else:
