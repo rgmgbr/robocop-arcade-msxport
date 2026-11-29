@@ -774,6 +774,7 @@ fft0:
         ld b,(hl)               ; (M6b3) the stream: every record in its order, the first waiting one past the view's
         inc hl                  ; edge holding the rest (ff_right); a live one's logic in its slot
         ld de,FF_ST
+        ld c,0                  ; (P1FTR) C 0: no free slot known yet (fsw_w)
 fsw_0:                          ; (M6b5) the leading gone records (FFh) stepped over in registers, ~57 T each (the walk's
         ld a,(de)               ; ~136 T did nothing more for them)
         inc a
@@ -787,16 +788,20 @@ fsw_0:                          ; (M6b5) the leading gone records (FFh) stepped 
 fsw_0c:
         djnz fsw_0
         jp ff_pic
-fsw_1:                          ; HL -> a record, DE -> its status, B the records left
-        push bc
+fsw_1:                          ; HL -> a record, DE -> its status, B the records left, A its status + 1, not 0 (P1FTR:
+        push bc                 ; fsw_0 and fsw_m step over the gone ones), C 1 when IX holds the free slot (fsw_w)
         push de
         ld (FF_REC),hl
-        ld a,(de)
-        inc a
-        jp z,fsw_n              ; (gone: nothing)
-        dec a
-        jr z,fsw_w
-        call ff_slot            ; IX -> its slot
+        sub 2                   ; A = its slot (status - 1); carry: waiting (status 0)
+        jr c,fsw_w
+        ld c,a                  ; (P1FTR) ff_slot inline: IX -> FF_S + FF_LEN x its slot (BC spent: pushed)
+        add a,a
+        add a,a
+        add a,c
+        ld c,a
+        ld b,0
+        ld ix,FF_S
+        add ix,bc
         bit 3,(ix+FS_F)
         jp z,fsw_go             ; (SPD2: ff_sci's call put it out of jr's reach)
         ld a,e                  ; dead: its slot freed once its picture settled, its FS_FR in FF_MP and FF_SH (a job
@@ -826,19 +831,23 @@ fsw_1:                          ; HL -> a record, DE -> its status, B the record
         ld (hl),a               ; (its slot free)
         ld hl,FF_LIVE
         dec (hl)
-        jr fsw_n
+        jp fsw_n                ; (P1FTR: jp, out of jr's reach)
 fsw_w:                          ; waiting: task_07's spawn (ff_spawn) in a free slot (C its number; FFh none, IX ->
-        call ff_fslot           ; FF_NS: the test alone)
+        dec c                   ; FF_NS: the test alone). (P1FTR) C 1: the record before was waiting and stayed, so IX
+        jr z,fsw_w2             ; holds the slot ff_fslot finds (none taken or freed since), its FS_F 0 already
+        call ff_fslot
         ld (ix+FS_F),0
+fsw_w2:
         call ff_spawn
         bit 2,(ix+FS_F)
         jr nz,fsw_sp
         call ff_right           ; its trigger past the view's edge (right; M6b3: above on the vertical maps): the
-        jr nc,fsw_n             ; rest wait too (the map's records come in their triggers' order), their tests not made
+        jp nc,fsw_nw            ; rest wait too (the map's records come in their triggers' order), their tests not made
         pop de
         pop bc
-        jr ff_pic
+        jp ff_pic
 fsw_sp:
+        call ff_fslot           ; (P1FTR) C its number again (fsw_w2 may have skipped it: the same slot, IX the same)
         ld a,c
         inc a
         jr nz,fsw_s0
@@ -894,16 +903,37 @@ fsw_k:
 fsw_x:
         bit 3,(ix+FS_F)         ; (killed this tick)
         call z,ff_gone
-fsw_n:
+fsw_n:                          ; (fsw_x falls in here)
         ld hl,(FF_REC)
         ld de,FR_LEN
         add hl,de
         pop de
         inc de
         pop bc
+        ld c,0                  ; (P1FTR) no free slot known (a live record's IX, a slot taken or freed)
+fsw_m:
         dec b                   ; (the walk is longer than djnz reaches)
+        jp z,ff_pic
+        ld a,(de)               ; (P1FTR) the gone records after a live or waiting one stepped over in registers too
+        inc a                   ; (84 T each, was 136), FF_REC written as fsw_1 wrote it
         jp nz,fsw_1
-        jr ff_pic
+        ld (FF_REC),hl
+        inc de
+        ld a,l
+        add a,FR_LEN
+        ld l,a
+        jr nc,fsw_m
+        inc h
+        jr fsw_m
+fsw_nw:                         ; (P1FTR) a waiting record that stayed: C 1 for the next one (fsw_w)
+        ld hl,(FF_REC)
+        ld de,FR_LEN
+        add hl,de
+        pop de
+        inc de
+        pop bc
+        ld c,1
+        jr fsw_m
         else
         ld a,(FF_LON)           ; (PACE2) the leading dead fighters are skipped: dead stays dead till x_ff_init, and
         ld c,a                  ; a dead fighter's tick does nothing. FF_LON of them, FF_LOR and FF_LOX the next one's
@@ -1026,13 +1056,15 @@ ffp2s:                          ; (M6b5) the records in no slot (waiting, gone) 
         jp ffp_rq                ; (LZ1: jp, past ffc2's held look)
 ffp2l:
         ld (FF_SP),hl
-        inc a
-        call ff_slot
-        push ix
-        pop hl
-        inc hl
-        inc hl
-        inc hl                  ; (FS_FR)
+        ld l,a                  ; (P1FTR) HL -> its slot's FS_FR straight, FF_S + FF_LEN x the slot + FS_FR (was ff_slot,
+        add a,a                 ; then IX into HL: 159 T, now 46; ff_pic reads no IX)
+        add a,a
+        add a,l
+        add a,(FF_S+FS_FR)&255
+        ld l,a
+        adc a,(FF_S+FS_FR)/256
+        sub l
+        ld h,a
         ld a,(de)
         cp (hl)
         jr nz,ffp_ch
@@ -1587,9 +1619,21 @@ ffs_n:
         endif
 
 ff_gone:                        ; (F10b2) obj_after's removal ($76AE; obj_margins $78EA, read in REA: $1F x 128, y 256,
-        call ff_xy              ; $17 x 128, y 128): gone at x <= camera - 128 or x > camera + 384 (the arcade's camera
-        push de                 ; x: cam_x + 256), y <= cam_y - my or y > cam_y + 256 + my: dead (bit 3) with nothing
-        ld de,(cam_x)           ; more, its picture left as it is (128 px or more off the view)
+        ld hl,(FF_REC)          ; $17 x 128, y 128): gone at x <= camera - 128 or x > camera + 384 (the arcade's camera
+        ld c,(hl)               ; x: cam_x + 256), y <= cam_y - my or y > cam_y + 256 + my: dead (bit 3) with nothing
+        inc hl                  ; more, its picture left as it is (128 px or more off the view). (P1FTR) Its type, x
+        inc hl                  ; and y read once (was ff_xy, then FF_REC again: about 395 T, now 300)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = x
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        push hl                 ; (y)
+        ex de,hl
+        ld de,(cam_x)
         or a
         sbc hl,de
         ld de,-129
@@ -1602,20 +1646,17 @@ ff_gone:                        ; (F10b2) obj_after's removal ($76AE; obj_margin
         ex de,hl
         or a
         sbc hl,de               ; y - cam_y
-        ld bc,255               ; the turret's y + 255: 0 .. 767 kept
-        ld e,3
-        push hl                 ; (its type)
-        ld hl,(FF_REC)
-        ld a,(hl)
-        pop hl
+        ld de,255               ; the turret's y + 255: 0 .. 767 kept
+        ld b,3
+        ld a,c                  ; (its type)
         cp 01Fh
         jr z,ffg_y
-        ld bc,127               ; the spike's y + 127: 0 .. 511 kept
-        dec e
+        ld de,127               ; the spike's y + 127: 0 .. 511 kept
+        dec b
 ffg_y:
-        add hl,bc
+        add hl,de
         ld a,h
-        cp e
+        cp b
         ret c
 ffg_out:
         set 3,(ix+FS_F)
