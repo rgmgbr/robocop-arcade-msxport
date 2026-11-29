@@ -385,7 +385,8 @@ mvw1:
         ld de,(MGJ)
         or a
         sbc hl,de               ; (left of the page: not held)
-        jr c,mvw2
+        ccf                     ; (MAG4) NC there: rr c takes 0. With jr c the carry went in set, so a magnet left of
+        jr nc,mvw2              ; the page kept its columns as held and was drawn into the V9958 ring 512 px on
         pop hl
         push hl
         ld de,16
