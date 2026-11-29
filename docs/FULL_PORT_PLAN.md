@@ -10822,3 +10822,9 @@ Hard of 2026-11-14.
   2 parted at known gates, e_x6 parts at map 6's cage record (LVD, the class named for map 7 at FIX41); 1,454 of 1,461
   pictures: e_x1's 7 are map 1's known 2-px spot (x 128, lines 89-90, ED-209 over the window gunman, after a parting);
   r9f 1,158/1,158 (the right edge gone); r9e one CAGE NOT DRAWN (FIX38's class). make rom and make test pass.
+- **MAG4 (V; merged; report build/archive/m2/f8/mag4.md):** MAG3's fix built (FAR14 +1 byte): the magnets' VDP work -59 %,
+  exact pictures 101/179 -> 184/214 on the FS-A1GT; 30 still differ (2 magnet lags, a 9 x 16 block at map x ~670). The
+  turbo R keeps 83.2 % (UX1a's course, 28.67 -> 23.85 ticks a second) and 84.9 % (e_r4, 29.93 -> 25.41) of MAG 0's pace,
+  under the 90 % rule: MAG stays 0. MAG3's cheaper redraw not built (I: about 88 %). The cheat build's F5/F4 go through
+  FAR19 (MAG 2's cheat build had outgrown the fixed code). Open for the user: the arcade's magnets on the turbo R at
+  about 84 % of the pace, once every picture is exact?
