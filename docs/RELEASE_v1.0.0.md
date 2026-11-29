@@ -96,9 +96,25 @@ Game steps a second over the same recorded courses (the arcade runs 28.7):
 - Problems and questions: open an issue at <https://github.com/rgmgbr/robocop-arcade-msxport/issues>.
 - Rights holders who want something removed can open an issue there: it will be taken down.
 
-## License
+## Credits
 
-The port's own source code, tools and documentation are under the MIT License (LICENSE), copyright
-2026 Rodrigo G. M. Garcia. The ROM contains material converted from the original game, whose code,
-graphics, music, sounds and texts belong to their respective rights holders; it is distributed free of
-charge, for non-commercial use only.
+- ROBOCOP: © 1988 Data East Corporation, licensed from Ocean Software Ltd. RoboCop: TM & © 1987 Orion
+  Pictures Corporation, as the arcade's title screen states; the port shows that title screen with its
+  credits.
+- The arcade's own credits are kept in the ending, as the arcade shows them.
+- MSX port: Rodrigo G. M. Garcia, as the port's title screen and its ending name him.
+
+## License and legal
+
+- The port's own source code, tools and documentation are released under the MIT License (LICENSE in
+  the repository), copyright 2026 Rodrigo G. M. Garcia.
+- ROBOCOP is a 1988 arcade game, © Data East Corporation, licensed from Ocean Software Ltd.; RoboCop is
+  TM & © 1987 Orion Pictures Corporation. The original game's code, graphics, music, sounds and texts
+  belong to their respective rights holders, and RoboCop is a trademark of its owners. This is an
+  unofficial, non-commercial fan port, not affiliated with or endorsed by them.
+- The repository holds none of the original game's files: its tools read the data from your own copy
+  of the arcade ROM set at build time. The released ROM and the screenshots contain material converted
+  from the original game; they are distributed free of charge, for non-commercial use only. The port
+  has no sales, paid tiers or donations.
+- Rights holders who want something removed can open an issue at
+  <https://github.com/rgmgbr/robocop-arcade-msxport/issues>: it will be taken down.
