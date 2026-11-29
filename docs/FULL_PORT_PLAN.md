@@ -10876,3 +10876,9 @@ Hard of 2026-11-14.
   2c1048a1..., cheat 9cf0c187.... Gate vs ref_int24: 22 PASS (no new reference). The shutter as test143's. r9 to the
   ending exact on the Expert (1037), the HB-F1XDJ (1009) and the FS-A1FX turbo (1150); r8e 775/775; the hidden ball 76/76
   on four runs; no cage or lob fault. Pace: mapa 9 -0.3 %, mapas 7-8 the same.
+- **ED1 (research; report build/archive/m2/tb/ed1.md):** the arcade (MAME frames and the ledger's REA readings; REA's Ghidra
+  provider would not start this time): ED-209 and the window gunmen share draw list 1, and the object in the later
+  obj_free slot (the lowest free of 30) is in front; on map 1's walk ED-209 (slot 2) is in front of gunmen 0-1 and behind
+  slot 4's. The port's ED-209 job keeps the gunman's old pixels (the 2-px spot). Design: ED-209's job composes the overlap
+  in the order a 30-bit slot mirror gives (210-260 B, ~24 B RAM, ~20k T of VDP a picture while they overlap, I);
+  checkframe must read the order too. FIX49 builds it.
