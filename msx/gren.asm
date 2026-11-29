@@ -330,14 +330,14 @@ gju3:
         cp 33
         jp nc,gj_off
         ld (gn_uh),a
-gj_go:
+gj_go:                          ; (FIX41: each wait a ret nz, as gj_wait's NZ; the callers read only Z)
         ld a,(vf_win)           ; (b6v: not while map 2's van's flip waits for its VBL)
         or a
-        jp nz,gj_wait
+        ret nz
         ld hl,(gn_ux)           ; (ED-209's picture's job over its union: it waits, test70)
         ld a,(gn_uw)
         call eg_meet
-        jp nz,gj_wait
+        ret nz
         ld hl,(gn_ux)           ; (a play-field object's job over it: it waits, msx/field.asm fo_jmeet)
         ld a,(gn_uw)
         ld b,a
@@ -345,7 +345,7 @@ gj_go:
         ld e,a
         ld a,(gn_uy)
         call fo_jmeet
-        jp nz,gj_wait
+        ret nz
         ld hl,(gn_ux)           ; (b4h: the flying drum's picture or job there: it waits, msx/field.asm df_meet)
         ld a,(gn_uw)
         ld b,a
@@ -353,7 +353,7 @@ gj_go:
         ld e,a
         ld a,(gn_uy)
         call df_meet
-        jp nz,gj_wait
+        ret nz
         xor a
         ld (gn_part),a
         call gn_omeet           ; (b6f: gn_nf bit 6, the other slot's picture in the union)
@@ -366,7 +366,11 @@ gn_inview:                      ; HL = a box's map x (GN_BW wide): Z when the pa
         ld a,(is9958)
         or a
         jr z,giv38
-        push hl                 ; V9958: its columns drawn (col_lo-col_hi)
+        bit 7,h                 ; (FIX41) V9958: a box left of the map's x 0 is not in the view, as on the V9938
+        jr nz,giv_no2           ; (giv38: x < d_base). Its x then had FFh in its high byte, the slots' mark of none
+        push hl                 ; drawn: the next job left its picture on the pages and took it into the cache as
+                                ; the new box's background, and its end put that back (map 3's left edge, x 8-12
+                                ; for good in TB140's lab). Its columns drawn (col_lo-col_hi)
         call bm_col
         ld b,a
         ld a,(col_lo)
