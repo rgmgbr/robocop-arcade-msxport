@@ -1462,19 +1462,15 @@ bbx:
         jr nz,bbx_l7
         call bbx_pl
         ret c
-bbx_l7:                         ; (FIX39; FIX45: maps 6-7) else the entry's lob, a type-7 bullet ($25's on map 7, $2D's
-        ld e,a                  ;   on map 5, $2A's on map 6: v2a_attack $C0CA's proj_spawn D6 $0718). One arcade picture
-        ld a,(st_map)           ;   by type: tile $0612 or $0613 at (x - 8, y - 8), as the bomb's; its pose by the tick
-        cp 7                    ;   count's bit 1 (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's, FAR23's
-        ld a,e                  ;   count of the ticks, its phase the port's own)
+bbx_l7:                         ; (FIX39; FIX45, FIX46: maps 5-7) else the entry's lob, a type-7 bullet ($25's on map 7,
+        ld e,a                  ;   $2D's on map 5, $2A's on map 6: v2a_attack $C0CA's proj_spawn D6 $0718). One arcade
+        ld a,(st_map)           ;   picture by type: tile $0612 or $0613 at (x - 8, y - 8), as the bomb's; its pose by the
+        cp 7                    ;   tick count's bit 1 (REA $7578: +$12 1, or 2 while $FF800A & 2 is 0; here RB_TK's,
+        ld a,e                  ;   FAR23's count of the ticks, its phase the port's own)
         jr z,bbx_lb             ;   map 7: A not kept, as FIX39
-        ld a,(st_map)           ;   (FIX45) map 5 ($2D's lob): none, A kept, the lob stays a bullet. As the ball it cost
-        cp 6                    ;   the integration gate's map 5 fight 5.1 % (Expert) and 7.9 % (MSX2 x_m5) of its ticks/s:
-        ld a,e                  ;   the main thread's call (build/archive/m2/tb/fix45.md)
-        jr nz,bbx_no
-        push de                 ;   (FIX39b, FIX45) map 6: A kept (E) when no lob is drawn, so DBM_SY + k is as before
-        call bbx_lb             ;   (bb_place stores it)
-        pop de
+        push de                 ;   (FIX39b, FIX45, FIX46) maps 5-6 (bbx's caller returns on maps 1-4): A kept (E) when
+        call bbx_lb             ;   no lob is drawn, so DBM_SY + k is as before (bb_place stores it). (FIX46) map 5's
+        pop de                  ;   $2D lob is the ball too, as the arcade's (build/archive/m2/tb/fix46.md: its cost)
         ret c
         ld a,e
         or a
