@@ -407,22 +407,11 @@ mf_cx:                          ; SX = DX = the column's x + 6, NX = 4
         ld (MF_BLK+8),a
         ret
 
-mf_draw:
-        ld hl,(MF_B)
-        ld de,(MF_A)
-        or a
-        sbc hl,de
-        bit 7,h
-        jr nz,mfd_up
-        call mf_rest            ; (down: the union first, then the core shifted down)
-        call mf_cdn
-        jr mfd_ps
-mfd_up:
-        call mf_cup             ; (up: the core shifted up first: its source reaches the union)
-        call mf_rest
-mfd_ps:
-        call mf_ps
-        jp mf_mag
+mf_draw:                        ; (FIX51) BG's union, the core from CS, PS's phase, the magnet: every command reads page 2
+        call mf_rest            ; or 3 and writes the page shown, so msx/vdp.asm pv_chk records each one that meets a
+        call mf_core            ; projectile the VDP draws, and msx/pvdp.asm x_pv_fix mends its box (pv_chk skips a copy
+        call mf_ps              ; from a shown page onto one: MAG9-S's core shifted in the page carried such a
+        jp mf_mag               ; projectile's pixels down with the chain and left its box's cache with the old chain)
 
 mf_rest:                        ; BG onto the union of the two pictures' lines
         ld hl,(MF_A)
@@ -459,51 +448,22 @@ mf_rest:                        ; BG onto the union of the two pictures' lines
         ld (MF_BLK+8),a
         jp mf_hmmm
 
-mf_cdn:                         ; down: the old core (T to A - 16) onto T + dy to B - 16 from its bottom, then CS
-        ld hl,(MF_A)
-        ld de,-16
+mf_core:                        ; (FIX51) the core (px 6-9) from CS onto T to B - 16, 48 lines (3 cells) a command: CS's
+        ld hl,(MF_B)            ; line 608 + the cell's row at T ((T - B - 1) mod 16) for every command (48 = 3 x 16,
+        ld de,-15               ; row + 48 within CS's 64 lines); 144 lines at most (T 288 on, B 447 at most): 3 commands
         add hl,de
         ld de,(MF_T)
         or a
         sbc hl,de
-        jr c,mfn_cs             ; (no old chain in view)
-        inc hl
-        ld (MF_BLK+10),hl
-        ld hl,(MF_A)
-        ld de,-16
-        add hl,de
-        call mf_pl
-        ld (MF_BLK+2),hl
-        ld hl,(MF_B)
-        ld de,-16
-        add hl,de
-        call mf_pl
-        ld (MF_BLK+6),hl
-        call mf_cx
-        call mf_hmmd
-mfn_cs:
-        ld hl,(MF_B)            ; CS onto T to T + dy - 1 (the new chain's lines at most)
-        ld de,(MF_A)
-        or a
-        sbc hl,de
-        push hl
-        ld hl,(MF_B)
-        ld de,-15
-        add hl,de
-        ld de,(MF_T)
-        or a
-        sbc hl,de
-        pop de
         ret c
         ret z                   ; (no chain line in view)
-        call mf_min
-        ld (MF_BLK+10),hl
+        push hl                 ; (its lines, B - 15 - T)
         ld a,(MF_B)
         ld b,a
         ld a,(MF_T)
         sub b
         dec a
-        and 15                  ; (the cell's row at T: (T - B - 1) mod 16)
+        and 15
         ld l,a
         ld h,0
         ld de,MF_CSY
@@ -515,30 +475,25 @@ mfn_cs:
         call mf_cx
         ld a,MF_CSX
         ld (MF_BLK+0),a
-        jp mf_hmmm
-
-mf_cup:                         ; up: the old core (T - dy to A - 16) onto T to B - 16
-        ld hl,(MF_B)
-        ld de,-15
-        add hl,de
-        ld de,(MF_T)
+        pop hl
+mfo1:
+        ld de,48
         or a
         sbc hl,de
-        ret c
-        ret z
-        ld (MF_BLK+10),hl
-        ld hl,(MF_A)
-        ld de,(MF_B)
-        or a
-        sbc hl,de
-        ld de,(MF_T)
+        jr c,mfo2               ; (48 lines or fewer left: the last command)
+        jr z,mfo2
+        push hl
+        ld (MF_BLK+10),de
+        call mf_hmmm
+        ld hl,(MF_BLK+6)
+        ld de,48
         add hl,de
-        call mf_pl
-        ld (MF_BLK+2),hl
-        ld hl,(MF_T)
-        call mf_pl
         ld (MF_BLK+6),hl
-        call mf_cx
+        pop hl
+        jr mfo1
+mfo2:
+        add hl,de
+        ld (MF_BLK+10),hl
         jp mf_hmmm
 
 mf_ps:                          ; PS's phase onto bytes 2 and 5, T to B - 12
