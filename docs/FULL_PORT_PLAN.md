@@ -10812,3 +10812,7 @@ Hard of 2026-11-14.
   1003/1004, FS-A1FX turbo 1158/1178 (all map 7's right edge, x 253-255); r8 exact. Pace: the Z80 machines as test140;
   the turbo +39/+40/+20 % on mapas 8/9/1. Open: map 7's right edge, map 3's left-edge strip (escadas e1_d0048-52, TB140's
   e1_d0058 class), e_c3's t2352 (36 px), ED-209's slot order on map 1, the turbo R magnets.
+- **FIX43 (V; branch fix43 f59aa14, not merged; report build/archive/m2/tb/fix43.md):** map 7's right edge in the last
+  fight: the V9958 shows the other page's x 0-2 at view x 253-255, but gn_copy cut item D's beam boxes at page x 255; gcw
+  in FAR4 (+130 B) draws x 0-3 there. r9f's fight window 251/251 exact (test141 231/251). Not yet gated (SPD1, r9, the
+  gate's 3 timing rows unsorted); map 3's left-edge strip not traced. FIX43b runs both (BRIEF_fix43b.md).
