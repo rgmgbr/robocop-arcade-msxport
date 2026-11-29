@@ -10908,3 +10908,8 @@ Hard of 2026-11-14.
   pace): MAG stays 0. The gate for MAG6's grenade fix (every machine): map 1 parts at known gates, the Expert's map 7
   FF_REC parting named in gates_logic.txt (79fe903), c_m3's held passes are main's, map 3's pace the same; make rom
   507a6ed2 and make test pass. Next: MAG8 (the drum's stall, then MAG on), then TB145.
+- **MAG8 (V; merged f5c683d; report build/archive/m2/f8/mag8.md):** the shot drum's stall near magnet 0 came from the job
+  slot (mg_late5 ran before df_tick, so a moving magnet held ed_job every tick): the drum's job now comes before the
+  magnets' want; the crates' explosion is drawn over the magnet's bands as the arcade's; the hold lets a waiting solid's
+  redraw finish. FS-A1GT with MAG 2: UX1a's course 638/638 and e_r4 416/416 exact, 84.2 % of MAG 0's pace. The Expert
+  with MAG 0: e_r4 has main's logic. TB145 switches the product to MAG 2 (the turbo R only) with its gate.
