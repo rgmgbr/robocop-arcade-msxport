@@ -418,7 +418,7 @@ giv38:
 ; caches, and a restore left that picture on the pages after the grenade had gone (where the camera stood
 ; still, for good); and the picture off's copy of the cache onto the pages cut a hole in the other's.
 x_gn_feed:
-        cp 12
+        cp 15
         jr nc,gjf_end
         add a,a
         ld e,a
@@ -434,7 +434,35 @@ gjf_end:
         xor a
         ld (ed_job),a
         ret
-gj_tab: dw gj32, gj33, gj34, gj35, gj36, gj37, gj38, gj39, gj40, gj41, gj42, gj43
+gj_tab: dw gj32, gj33, gj34, gj35, gj36, gj37, gj38, gj39, gj40, gj41, gj42, gj43, gj44, gj45, gj46
+
+; (MAG6) A grenade's union over the crates' explosion's box (shown, its picture on the pages: msx/boom.asm), the
+; presses' pm_bmc way (msx/far16.asm x_gbm16). The explosion's next pictures come from its cache, and its end puts the
+; cache back: a grenade drawn on the pages only was wiped by them, and its own cache, taken from the page shown, held
+; an old explosion picture that its next job put back (MAG5's cause 3). So the job takes the box's part of the union
+; from the explosion's cache (the background without its picture; 44, before the old box's clean background), puts
+; the scratch with the grenades' pictures into that cache (45) and the explosion's picture on the pages over the
+; scratch there (46, LMMM TIMP), before the scratch goes onto the pages: the grenade stays under the explosion's
+; pictures until its end, and nothing waits.
+gj44:                           ; the explosion's cache over the scratch where the union meets its box
+        ld a,33
+        ld e,0
+        jr gj_bm
+gj45:                           ; the scratch (the grenades' pictures in it) into the explosion's cache there
+        ld a,46
+        ld e,1
+        jr gj_bm
+gj46:                           ; the explosion's picture on the pages over the scratch there
+        ld a,37
+        ld e,2
+gj_bm:                          ; A = the next step, E = x_gbm16's: its command, or the next step at once
+        ld (ed_job),a
+        ld a,FAR16_BANK
+        ld hl,gbm16
+        call fx_far
+        jp nc,gj_skip
+        ld hl,cmd_p
+        jp vdp_cmd_go
 
 gj_union_copy:                  ; gc_* for the union and the scratch; A = the direction, C = the page
         ld (gc_dir),a
@@ -460,7 +488,7 @@ gj32:                           ; the page shown under the union into the scratc
         call gj_union_copy
         call gn_copy
         ret nc                  ; (a second part to copy: this step again)
-        ld a,33
+        ld a,44                 ; (MAG6: the crates' explosion's cache next, where the union meets its box)
         ld (ed_job),a
         ret
 gj33:                           ; the old box's clean background from the cache over the scratch
@@ -531,8 +559,8 @@ gj41:                           ; (b6f) slot 1's: its mask
         ld hl,42*256+1
         ld bc,0*256+091h
         jr gj_spic
-gj42:                           ; its colours
-        ld hl,37*256+1
+gj42:                           ; its colours (MAG6: then 45-46, the crates' explosion's cache and picture)
+        ld hl,45*256+1
         ld bc,16*256+098h
 gj_spic:                        ; H = the next step, L = the slot, B = 0 (the mask) or 16 (the colours), C = the
         ld a,h                  ; command: the job's own picture at its new box (none new: none), or the other

@@ -60,4 +60,7 @@ st_edh | ed_job gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell 
 # (FIX45: FIX44's SPD1 parting h_p6 tick 277, the HB-F1XDJ) the fighters' solids job's cursor parts first (FF_Q; FF_REC the
 # same) where the VDP's other jobs stand apart: the solids' and gunmen's job (gn_ux, gn_nx) and the crates' redraw (cr_jk,
 # cr_js) differed at that tick's start or the one before, the VDP command's bytes not; every logic byte the same for 276 ticks
-FF_Q | gn_ux gn_nx cr_jk cr_js | the fighters' solids job stops where the VDP's other jobs (gn_*, the crates' cr_*) leave it (x_sd_feed)
+# (MAG7: MAG6's SPD1 parting e_p7 tick 86, the Expert, main 7b9db2a against b845b10: every logic byte the same for 85
+# ticks; FF_REC alone parts, A 42 B 81, where the crates' redraw (cr_jk, cr_js, cr_row, cr_tile) and ed_job differed at
+# that tick's start or the one before: the VDP's jobs stood apart; I: the grenade job's three new far calls)
+FF_Q FF_REC | gn_ux gn_nx cr_jk cr_js | the fighters' solids job stops where the VDP's other jobs (gn_*, the crates' cr_*) leave it (x_sd_feed)
