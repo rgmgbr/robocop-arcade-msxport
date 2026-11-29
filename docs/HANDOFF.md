@@ -212,6 +212,10 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **v1.0.0 RELEASED (2026-11-29 ~19h): https://github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.0**, tag
+       v1.0.0 (on 2e1c152), ROBOCOP_ARCADE_v1.0.0.ROM 8057d04d... (make rom at the tag reproduces it; the published asset
+       checked). The repository is public (the user's decision). After test149's gate and RELPLAY's normal play of the
+       release ROM itself (r9 to the ending on the Expert and the FS-A1GT, r8, mapa 4's magnets: every picture exact).
      - **test147 SENT (2026-11-29 ~16h30, 700c68bb): the release candidate for v1.0.0.** MAG 2 (the moving magnets on
        the turbo R, candidate S), PERF1, FIX50, FIX51; test146 held back (one chain picture). Next: the user's tests
        on the real hardware, SHOT1 (five screenshots and the ROM's map), then the release on the user's order
