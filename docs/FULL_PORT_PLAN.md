@@ -10893,3 +10893,8 @@ Hard of 2026-11-14.
   m3g FAILed on TRX1's R800 flight masks (C7A0h-C832h, picture data) and PASSes with them masked: mask_logic.txt now
   masks them on map 3. The gate's 3 FAIL rows on map 1 (speed, holds +37 ms, stops) follow the time-scripted walk's
   parting (I).
+- **MAG5 (V; merged 5f47c74, FAR14 only, MAG stays 0; report build/archive/m2/f8/mag5.md):** on the FS-A1GT with MAG=2 the
+  hold gave up while a press job ran (the 48-px lag): fixed; a magnet's bands drew a shot drum's new cells before the
+  drum's own job: mv_go waits for a field job (fo_jmeet). UX1a's course 252/255 exact (was 229/237); the pace 23.76 ticks a
+  second, 82.7 % of MAG 0's. Left: a flying drum over magnet 0 (the hold cannot wait out its flight), and a grenade wiped
+  by an exploding crate's restore (gren.asm; not the magnets: any machine at that timing). MAG6 next.
