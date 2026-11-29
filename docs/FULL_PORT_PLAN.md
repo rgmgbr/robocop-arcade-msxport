@@ -10872,3 +10872,7 @@ Hard of 2026-11-14.
   (FAR18 +158 B) puts a left-out ball's rows at hide_y in both tables (maps 5-7). checkframe takes the fight's burst anchor
   from BF_X's label (the game was right). e_r5j every tick 680-830: 151/151 exact on the Expert, the HB-F1XDJ and the
   FS-A1GT (test143: 93/141 on the Expert); lob5 234/234, r8 775/775, r9 1037/1037; the gate vs ref_int24 22 PASS. Next: TB144.
+- **TB144 (V; test144 SENT 2026-11-29 ~08:45, replaces test141-test143; report build/archive/m2/tb/tb144.md):** product
+  2c1048a1..., cheat 9cf0c187.... Gate vs ref_int24: 22 PASS (no new reference). The shutter as test143's. r9 to the
+  ending exact on the Expert (1037), the HB-F1XDJ (1009) and the FS-A1FX turbo (1150); r8e 775/775; the hidden ball 76/76
+  on four runs; no cage or lob fault. Pace: mapa 9 -0.3 %, mapas 7-8 the same.

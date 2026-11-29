@@ -214,6 +214,10 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test144 SENT (2026-11-29 ~08h45, 2c1048a1; replaces test141-test143):** mapa 7's left-out bomb ball hidden
+       (FIX48); map 3's last one-picture classes were the checker's (FIX47). Gate 22 PASS vs ref_int24; r9 exact on three
+       machines; the shutter as before. Asked the user: the meter; the magnets on the turbo R (~84 % pace); the SX-2
+       with the Pico+ under the turbo. Next: the user's reports; ED-209's slot order on map 1.
      - **test143 SENT (2026-11-29 ~07h10, 7d8dc23c; replaces test142 and test141):** mapa 9's cages at the view's top
        (FIX44), the red ball for mapa 8's $2D lob (FIX45) and mapa 7's boss lob (FIX46). ref_int24. Gate 22 PASS; r9
        exact on three machines; pace within 0.6 %. Asked the user: the meter; the magnets on the turbo R (~84 % pace).
