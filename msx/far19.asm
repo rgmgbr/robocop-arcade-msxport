@@ -7,7 +7,7 @@
 ;   j_w2pv10, whose stub calls w2pv19 here through msx/isr.asm fx_far;
 ; - (F5x3) maps 2-7's solids' set-up (msx/sdinit_far.asm, FAR6's msx/solids.asm until F5x3): x_game_init's far_go.
 ; Its jump table first, in msx/equ.inc's order (mkrom checks it). Nothing here maps A000h but a cheat build's
-; x_gk_cheat, through fx_far, which maps this bank back. Its only sound path is
+; x_gk19, through fx_far, which maps this bank back. Its only sound path is
 ; en_sfx (snd_far maps 8000h back before it returns) and sfx's queue: the MSX Pico+ rule (B800h-BFFFh) holds for
 ; code anywhere in this bank. It lies after the blobs (tools/mkrom.py: the banks past the sound's).
         include "main_labels.inc"
@@ -25,11 +25,7 @@ j_sd_init19:  jp x_sd_init      ; (F5x3: x_game_init's far_go, maps 2-7) the map
 j_sdb19:      jp x_sdb19        ; (F12c36: msx/solids.asm sdf_free through fx_far) map 5: a solid's cell into boss 5's band
 j_tb_isr19:   jp x_tb_isr       ; (TRB1: msx/isrfar.asm x_isr_copy through fx_far) a Z80 turbo: the routines' stubs
         if TAG
-        if CHEAT
-j_gk_far19:   jp x_gk_cheat     ; (MAG4) a cheat build: the test build's keys, then its F5 and F4 (x_gk_cheat)
-        else
-j_gk_far19:   jp x_grade_keys   ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys
-        endif
+j_gk_far19:   jp x_gk19         ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys (MAG4: x_gk19)
 j_bk_far19:   jp x_boss_key     ; (M6d: msx/hud.asm hud_update through fx_far) a test build's key 4, the ENEMY bar
         endif
         include "cold_far.asm"  ; (room r2; FAR4's until ROOM1)
@@ -41,11 +37,11 @@ j_bk_far19:   jp x_boss_key     ; (M6d: msx/hud.asm hud_update through fx_far) a
         if TAG
 ; (FIX28b) a test build's keys, msx/input.asm's grade_keys until FIX28b, moved whole and unchanged for the fixed
 ; code's room: reached from msx/input.asm read_input's lab_keys every tick, this bank mapped, A000h's bank kept
-        if CHEAT
-x_gk_cheat:                     ; (MAG4) a cheat build's keys, msx/input.asm lab_keys's until MAG4 (moved for the fixed
-        call x_grade_keys       ; code's room: MAG 2's cheat build was 5 bytes over): the test build's keys, then F5
-        ld a,FAR3_BANK          ; and F4 (msx/far3.asm x_cheat_keys) with FAR3 at A000h; fx_far maps this bank back
-        ld hl,cheat_keys        ; and lab_keys its caller's
+x_gk19:                         ; (MAG4) x_grade_keys itself; a cheat build first calls it, then its F5 and F4
+        if CHEAT                ; (msx/far3.asm x_cheat_keys, msx/input.asm lab_keys's until MAG4: moved for the fixed
+        call x_grade_keys       ; code's room, MAG 2's cheat build was 5 bytes over) with FAR3 at A000h; fx_far maps
+        ld a,FAR3_BANK          ; this bank back and lab_keys its caller's
+        ld hl,cheat_keys
         jp fx_far
         endif
 x_grade_keys:                   ; a test build: keys 9 and 0, the HUD's diagnosis on the MSX2 on and off
