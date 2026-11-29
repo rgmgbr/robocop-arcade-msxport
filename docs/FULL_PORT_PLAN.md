@@ -10987,3 +10987,8 @@ Hard of 2026-11-14.
   pv_chk never records, so the shot's pixels moved 12 lines and its saved background put the old chain back. The chain's
   core now comes from its strip CS (FAR12, 5481cde). FS-A1GT: UX1a 847/847, e_r4 550/550; test147 700c68bb..., cheat
   acdff841...; gate 22 PASS; r9 on the FS-A1GT 1462/1462; fresh boots and the shutter's bytes pass.
+- **SHOT1 (V; merged; report build/archive/m2/shot1.md):** the README's Screenshots (five, from test147: the title, round
+  1 with ED-209, round 4's magnets on the turbo R, round 8's big robot, round 9's last fight; 512 x 424 palette PNGs,
+  3.5-7.1 KB, the four play pictures exact by checkframe, the title by front.py), "Inside the 2 MiB ROM" with
+  docs/media/rom_map_v1.0.0.png (tools/rommap.py: 1,928 KiB of 2,048 hold data, 94.1 %; 3 empty banks), and the
+  screenshots' legal note.
