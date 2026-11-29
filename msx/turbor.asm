@@ -5,6 +5,7 @@
 cpu_detect:                     ; at the start (the BIOS in page 0, its work area intact): on a turbo R
         xor a                   ; (002Dh = 3, CHGCPU at 0180h) this code goes into the internal RAM
         ld (cpu_r8),a           ; (code_to_ram), then the game runs on the R800 if a measure confirms
+        ld (TB_KIND),a          ; (TRB1: the Z80's turbo not looked for yet, msx/cold_far.asm x_vdp_tb)
         ld a,(MSXVER)           ; it (some Z80 turbo kits answer CHGCPU too); the Z80 otherwise
         cp 3
         ret c

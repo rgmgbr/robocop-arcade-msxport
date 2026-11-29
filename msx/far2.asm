@@ -207,6 +207,13 @@ fxr_k:
         out (VDP_CTRL),a
         ld a,080h+1
         out (VDP_CTRL),a
+        ld a,(TB_KIND)          ; (TRB1) a Z80 turbo: the standard clock from here, before the S#1 read and its
+        and 3                   ; S1_GAP turns (counted at 3.58 MHz); the game's routines' exits keep it (TB_MODE 1)
+        jr z,fxr_tb
+        ld a,1
+        ld (TB_MODE),a
+        out (041h),a
+fxr_tb:
         ld a,1                  ; S#1 read (a line interrupt pending: acknowledged; then S1_GAP turns, the
         out (VDP_CTRL),a        ; Hotbit's 21/29 us), S#0 too
         ld a,08Fh
