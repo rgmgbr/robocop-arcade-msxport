@@ -10833,3 +10833,11 @@ Hard of 2026-11-14.
   saved with the cage block's gate line, gate2 22 PASS. r9 to the ending: Expert 1050/1051 (d0416, FIX38's cage class),
   HB-F1XDJ 993/993, FS-A1FX turbo 1161/1161 (the right edge gone); r8 587/587; the escadas course 147/147; the shutter
   as test141's. Pace as test141 (within 0.3 %; mapa 1 +1 %).
+- **FIX44 (V; merged; report build/archive/m2/tb/fix44.md):** map 7's cages at the view's top: back-to-back row jobs
+  refused every cage job (cg_vneed), so a cage could show cut or missing for a picture (TB142's r9e d0416). checkframe's
+  new CAGE CUT IN VIEW found more on main: lift 2's top 4-20 lines missing for several pictures (Expert d0220/d0224, HB
+  d0232-d0240). cg_rowp (FAR21 +176 B, bank 62) runs a still, unridden lift's cage job during a row when it misses the
+  row's lines. r9 to the ending exact: Expert 1029/1029, HB-F1XDJ 1031/1031; the integration gate 22 PASS vs ref_int23.
+  Cost: the Expert's map 7 +2.3 % a tick (78.7 -> 80.5 ms). SPD1: 3 timing partings at VDP-job bytes (the cage's union
+  LVD+5-+9 on map 7, the intended change; FF_END on map 6), to be named in gates_logic.txt at the next gate. Open: mapa
+  8's $2D lob; map 6's same cage class (cg_rowp is map 7 only).
