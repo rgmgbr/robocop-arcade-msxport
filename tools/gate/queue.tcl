@@ -182,7 +182,7 @@ proc gt_mv {n args} {
 }
 # gt_jobs LIST ROM [...]: a job list for gq_go. Tags are <machine letter>_<run>.
 #   gate ROM       the gate (24 runs): map 1's walk to 130 s on the five machines (13 dumps at 24-96 s;
-#                  the turbo R's 24-60, 66 (62 since TB139) and 96 s; the others' 24-96 (24-90 since TB139): on Hard (fid2 on) its walk ends in a game over
+#                  the turbo R's 24-60, 66 (62 since TB139) and 96 s; the others' 24-96 (24-90 since TB139, 24-84 since FINAL1): on Hard (fid2 on) its walk ends in a game over
 #                  at 72.4 s, in ED-209's fight, and a new game shows its first picture at 94.3 s; the
 #                  dump at 66 s shows the fight, the one at 96 s the new game: test92's walk, on Normal,
 #                  ended at 63.8 s and its dumps were 90 and 96 s);
@@ -215,8 +215,10 @@ proc gt_jobs {list rom args} {
             # (TB139: the Z80 machines' first game ends sooner too, with SPD7's cuts: test139's C-BIOS MSX2+ showed its
             # last picture at 96.3 s and its round 0 at 103.5 s, so its dump asked at 96 s (99.1 s) was never made. The
             # Z80 machines' dumps end at 90 s (93.1 s))
+            # (FINAL1: with PERF1 SND the C-BIOS MSX2+'s first game showed its last picture at 90.9 s, so its dump asked at
+            # 90 s (93.1 s) came only in the new game, at 115.9 s. The Z80 machines' dumps end at 84 s (87.1 s))
             foreach {l m s1 s2} $::GT_MACH {
-                set d [expr {$l eq "g" ? [concat [gt_mv 0 {*}[gt_seq 24 60 6] 62] [gt_mv 0 [expr {100 + $::GT_H1}]]] : [gt_mv 0 {*}[gt_seq 24 90 6]]}]
+                set d [expr {$l eq "g" ? [concat [gt_mv 0 {*}[gt_seq 24 60 6] 62] [gt_mv 0 [expr {100 + $::GT_H1}]]] : [gt_mv 0 {*}[gt_seq 24 84 6]]}]
                 lappend jobs [list g $rom $m ${l}_m1 m1 $s1 [gt_mv 0 130] $d 0 0 0 [concat hp_on [gt_mv 0 20 130]]]
             }
             foreach {l m s1 s2} $::GT_MACH { lappend jobs [list g $rom $m ${l}_m2 m2 $s2 [gt_mv 1 63] [gt_mv 1 {*}[gt_seq 48 62 2]] [gt_mv 0 24.5] 2428 0 [concat hp_on [gt_mv 1 30 63]]] }
