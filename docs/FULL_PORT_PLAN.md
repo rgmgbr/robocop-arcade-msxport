@@ -10941,3 +10941,29 @@ Hard of 2026-11-14.
   MAG9 (workflow, BRIEF build/archive/m2/f8/BRIEF_mag9.md): S (MAG 2 from precomposed strips, no hold, out of the
   presses' queue) and L (MAG 1, the links still, with a preview) built and measured in parallel; the target 95 % of MAG
   0's ticks and 90 % of its pictures a second, every picture exact. The magnets come before B if the budget runs short.
+- **FIX50 (V; merged; report build/archive/m2/tb/fix50.md):** map 7's right edge, x 253-255, in the last fight: item D's
+  repair (pxf_box) placed projectile boxes only at x - d_base, so slivers at page x 0-2 kept stale caches; the repair now
+  meets a box's wrapped columns (FAR4 +108 B). r9 to the ending exact on the HB-F1XDJ (998), the FS-A1FX with the turbo
+  and the Expert (1050); the fix alone: make rom (df2507aa) and make test pass (the main thread). PERF1's SND not kept (an
+  FS-A1GT map 7 FF_REC FAIL; at most 1.4 ms a tick). The user raised the budget cap to 95 % (the last 5 % for the release).
+- **REND1 (design; build/archive/m2/pace/rend1_plan.md, from rend1_a.md and rend1_b.md):** a picture pass at the top of
+  `picture:`, objects drawn once a picture, the logic owning the wanted states; steps R1 PASS7 (map 7's cages, the lift's
+  hold moved to the show), R2 PASS6, R3 GATE-C (merge), R4 ROB1, R5 FTR-L, R6 FTR; about 24-27 W. I: mapa 8 +4..+7 %
+  steps, mapa 9 +5..+8 %, r9 +8..+16 %, map 5 about 1 %, maps 1-4 0. Stop if R1 gains under +3 % on mapa 9. bnd1 bundled
+  in pace/bundles. R1 running (BRIEF_r1.md) beside MAG9.
+- **MAG9 (V; reports build/archive/m2/f8/mag9s.md, mag9l.md; branches mag9s f453bbb, mag9l dc0c9a7, not merged):**
+  - **S** (MAG 2 from precomposed strips in held tile-cache slots, 7-9 commands a move, drawn at x_mv_hold):
+    - e_r4 on the FS-A1GT: 93.7 % of MAG 0's ticks and 43.3 % of its pictures, 545/546 exact;
+    - UX1a's course: 88.9 % and 68.8 %.
+  - **L** (MAG 1, no hold): 100 % of the ticks but 15.7 % of the pictures on e_r4 (every picture with a moving magnet
+    dropped).
+  - **The wall (I):** on the turbo R each VDP command costs the R800 about 1 ms of synchronous set-up and wait (the
+    S1990), so a picture with magnets costs about 27 ms against 11.
+  - **S's next lead:** an MG_JOB fed by feed_step during the tick, so the VDP draws beside the logic.
+  - **The preview:** S's cheat ROM was sent to the user to judge by eye
+    (build/msx/ROBOCOP_ARCADE_magnets_S_preview_cheat.ROM).
+- **R1 PASS7 (V; branch rend1 3d25cc3 in SP/rca-spd, not merged; report build/archive/m2/pace/r1.md): B ends by its stop
+  rule.** Map 7's cages once a picture: Expert mapa 9 63.2 -> 61.3 ms a tick (+3.2 %), r9 -4.6 against OPEN1 (+6.1 %).
+  But the ridden cage's check (P3) fails on r9, with and without FENCE: a cage's job takes 4-14 VBLs, 92 % of the show's
+  waits expire, and the cage lags up to 16 lines behind its lift. Logic fine (L3 740/740 with the fighters' bytes masked).
+  Per rend1_plan.md section 7, B ends; the release goes from main (option A).
