@@ -10754,6 +10754,23 @@ Hard of 2026-11-14.
   - **New (V):** a no-key lab at the user's map 3 moment shows a lasting 27-px patch at x 8-12, lines 103-111, from
     339.77 s; also on FIX40's ROM. Lead (I): bank 42's ed_job copying a 16-line cell across the scroll ring's seam. Next
     to trace. Report: build/archive/m2/tb/tb140.md.
+- **FEEL1 (V; not merged, experiments sent to the user):** at most 2 and 1 steps a picture (CAD 2,8,4,2,2 and
+  1,8,4,1,1). Expert mapa 8: 14.4/4.7 -> 12.6/7.0 -> 10.1/10.1 steps/pictures a second; mapa 9 15.8/4.0 -> 13.3/6.7 ->
+  10.4/10.4. The user played "2 passos": "o jogo continua absurdamente lento no MSX2"; "o conjunto, tudo se arrasta".
+- **BND1 (V; branch bnd1 cc05d43, labs only; report build/archive/m2/pace/bnd1.md):**
+  - every simplification's bound on maps 6-7. The best combination (lab 69: render once a picture, held fighters, P1,
+    bullets at most 3, fighters at most 8): mapa 8 14.44 -> 17.85, mapa 9 15.78 -> 17.54 steps a second;
+  - the big robots' fight stays at about 6.5 steps a second. Its time goes to the robots' pictures and page parking
+    (boss6.asm 25 %), the VDP jobs and the polling;
+  - render once a picture alone: +7-9 %, nothing in the fight, a large engine change. Not worth it.
+  - The tick on mapas 8-9 is mostly the arcade's logic.
+- **The user's decision (2026-11-28 ~23h): option 2, the Z80's turbo where the machine has one** (the Panasonic MSX2+
+  at 5.37 MHz, the OCM-PLD FPGA machines), used automatically as the R800, with an opt-out. The MSX2 stays the
+  baseline, unchanged. TRB1 is running (BRIEF_trb1.md).
+- **TRX1 (V; merged 3a155b8):** on the turbo R only, map 3's stair flights are drawn over RoboCop and the enemies, as the
+  arcade's list 4 does. 1-bit masks; the R800's own pieces path in FAR24, the masks in FAR15's and FAR12's tails; no bank
+  added. FS-A1GT +2.4 % a tick. Open: map 5's logic parts at VDP-job bytes (2 T a picture); the turbo R twice shows
+  FIX34's slab window (top rows), which main shows on the Expert. Report: build/archive/m2/f8/trx1.md.
 - **The user after test140 (2026-11-28 ~21h40):** mapas 8 and 9 still unbearable on the MSX2 and the MSX2+; "algo que nao
   estrague o jogo e seja possivel jogar". Two steps running:
   - FEEL1 (BRIEF_feel1.md): ROMs with at most 2 and 1 steps a picture, for the user to feel smoothness against speed;
