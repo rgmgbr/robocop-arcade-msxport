@@ -10951,3 +10951,14 @@ Hard of 2026-11-14.
   hold moved to the show), R2 PASS6, R3 GATE-C (merge), R4 ROB1, R5 FTR-L, R6 FTR; about 24-27 W. I: mapa 8 +4..+7 %
   steps, mapa 9 +5..+8 %, r9 +8..+16 %, map 5 about 1 %, maps 1-4 0. Stop if R1 gains under +3 % on mapa 9. bnd1 bundled
   in pace/bundles. R1 running (BRIEF_r1.md) beside MAG9.
+- **MAG9 (V; reports build/archive/m2/f8/mag9s.md, mag9l.md; branches mag9s f453bbb, mag9l dc0c9a7, not merged):**
+  - **S** (MAG 2 from precomposed strips in held tile-cache slots, 7-9 commands a move, drawn at x_mv_hold):
+    - e_r4 on the FS-A1GT: 93.7 % of MAG 0's ticks and 43.3 % of its pictures, 545/546 exact;
+    - UX1a's course: 88.9 % and 68.8 %.
+  - **L** (MAG 1, no hold): 100 % of the ticks but 15.7 % of the pictures on e_r4 (every picture with a moving magnet
+    dropped).
+  - **The wall (I):** on the turbo R each VDP command costs the R800 about 1 ms of synchronous set-up and wait (the
+    S1990), so a picture with magnets costs about 27 ms against 11.
+  - **S's next lead:** an MG_JOB fed by feed_step during the tick, so the VDP draws beside the logic.
+  - **The preview:** S's cheat ROM was sent to the user to judge by eye
+    (build/msx/ROBOCOP_ARCADE_magnets_S_preview_cheat.ROM).
