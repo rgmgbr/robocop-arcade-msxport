@@ -32,10 +32,12 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
-LOCKS = {"a": os.environ.get("EMULOCK_DIR", "/private/tmp/claude-501/robocop_emulock"),
-         "b": os.environ.get("EMULOCK_DIR_B", "/private/tmp/claude-501/robocop_emulock_b")}
+TMP = tempfile.gettempdir()             # the system's temporary folder (TMPDIR)
+LOCKS = {"a": os.environ.get("EMULOCK_DIR", os.path.join(TMP, "robocop_emulock")),
+         "b": os.environ.get("EMULOCK_DIR_B", os.path.join(TMP, "robocop_emulock_b"))}
 LOCK = LOCKS["a"]
 LANE_B_MARK = "msx-ai-b"                 # in lane b's server's MSX_AI_STATE_DIR
 STALE_S = 45 * 60
