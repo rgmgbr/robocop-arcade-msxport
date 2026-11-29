@@ -251,6 +251,7 @@ sb_tick17: equ FAR_AT+6        ;   job's step (msx/liftvdp.asm lv_step)
 sb_step17: equ FAR_AT+9
 o13_17:    equ FAR_AT+12       ;   (F8b5) the clamp pair's tick (msx/far6.asm tr_13's o13_tick)
 sb_job17:  equ FAR_AT+15       ; (FIX32) the job's choice (msx/pvdp.asm pcl_sb)
+sb_st17:   equ FAR_AT+18       ; (FIX42) sb_stale (msx/vscroll_far.asm cy_slab)
 SB_JOB:    equ 96              ; (F8b) map 3's slabs' job (ed_job 96)
 pm_load16: equ FAR_AT          ; msx/far16.asm's (FAR16_BANK, F7t3b): the presses' pictures into page 3 (map 4's start)
 pm_need16: equ FAR_AT+3        ;   (F7t3c, msx/press16.asm from msx/pressvdp.asm) what a press wants, its job's bands

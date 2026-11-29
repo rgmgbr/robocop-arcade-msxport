@@ -566,6 +566,8 @@ FF_QEND:   equ FF_Q+1          ;   then (M6_ON 1) DBM_S2's 12 bytes
         endif
 MG_WANT:   equ LVD+12          ; (F7t1h, map 4) the magnets' want this tick (msx/magvdp.asm mv_want1 sets it, x_mv_tick
                                ;   clears it; FAR5's mg_late5 tests it): LVD's unused +12, zeroed at the map's start
+SB_HLD:    equ LVD+12          ; (FIX42, map 3) 2: a row job ended under a slab whose picture it lacks; 1: the slabs'
+                               ;   job begun after it runs (msx/vscroll_far.asm sb_rdone; msx/far17.asm sets and ends it)
 PAL_RAM:   equ MAPRAM+0900h    ; maps 2-7: the map's palette under the three grades (x_map_set; 96 bytes of
                                ;   docs/F5_DESIGN.md 1.3's C900h-CBFFh)
 HUD:       equ VARS+1024       ; E400h-E47Fh: the HUD (tools/msxhud.py's cells, HUD_* places)
