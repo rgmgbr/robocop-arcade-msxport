@@ -4,6 +4,9 @@
 ; read from its pool (mapped there) by the fixed code's pc_get, which maps this bank back. It maps 8000h (the
 ; pieces' blob) and leaves it so: its caller (msx/frame.asm picture) needs nothing there. The MSX Pico+ rule (B800h-BFFFh) holds: the bank's code ends far below B800h.
         include "main_labels.inc"
+PC_1B:     equ 0               ; (TRX1) msx/pieces.asm as FAR7's: the pre-shifted strips, its keys at PCQ, the fixed
+PCGETX:    equ pc_get          ;   code's pc_get and pc_fuse called straight (they map FAR7 back); FAR24's copy:
+PCFUSEX:   equ pc_fuse         ;   msx/pieces_r8.asm
         org FAR_AT
         if MAGNETS
 j_pc_mask:   jp x_pc_hold        ; (TM1: the R800's wait for the magnets, then x_pc_mask)

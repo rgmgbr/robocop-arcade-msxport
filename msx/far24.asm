@@ -9,6 +9,10 @@
 j_fc_ys24:   jp x_fc_ys         ; (msx/far2.asm fx_close) the shown planes' y, once, before the shutter
 j_fc_hide24: jp x_fc_hide       ; (msx/far2.asm fc_line) the sprites' rows on a line the shutter blackens
 j_fc_nospr24: jp x_fc_nospr     ; (HF1: msx/far2.asm fx_nospr) no sprite shown, table B's too
+        if PC_R8MAPS
+j_pc_mask24: jp x_pc_mask      ; (TRX1, FAR7's x_pc_mask through p1_r8) map 3's stair flights on the R800
+j_pc_init24: jp x_pc_init      ;   (FAR7's x_pc_init) no set holds masks; P1_RAM's code (msx/pieces_r8.asm)
+        endif
 
 ; (F7t2b) The shutter over the sprites shown, as the arcade's. shutter_close ($2A1A, REA) sets frame_ready ($FF8006)
 ; without sprites_build, so the VBL's DMA shows the last tick's sprite RAM through the closing: MAME (build/f7t2b, map
@@ -242,3 +246,10 @@ fns1:
         ld a,216
         out (VDP_DATA),a
         ret
+
+        if PC_R8MAPS
+        include "pieces_r8.asm" ; (TRX1) map 3's stair flights on the turbo R's R800
+        endif
+        if $ > 0B800h
+        error "msx/far24.asm: code at B800h on (the MSX Pico+ rule)"
+        endif

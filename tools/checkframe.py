@@ -2174,8 +2174,9 @@ def main(argv: list[str]) -> int:
     fpath = F["stage"].with_suffix(".pieces")
     pcm = lab.get("PC_MAPS")                # (UX1a) the maps whose pieces the ROM masks (tools/mkrom.py --pcmaps)
     pcn = int("".join(ch for ch in F["stage"].stem if ch.isdigit()) or 0)
+    pr8 = lab.get("PC_R8MAPS", 0)          # (TRX1) the maps whose pieces the ROM masks on the turbo R's R800 only
     if "SDR_PC" in lab and fpath.exists() and not os.environ.get("CHECKFRAME_NOPIECES") and \
-            (pcm is None or pcm >> pcn & 1):
+            (pcm is None or pcm >> pcn & 1 or (pr8 >> pcn & 1 and "cpu_r8" in lab and ram_b("cpu_r8"))):
         for line in fpath.read_text().splitlines():
             _, fx0, fy0, fwb, fh, fhx = line.split()
             fx0, fy0, fwb, fh = int(fx0), int(fy0), int(fwb), int(fh)

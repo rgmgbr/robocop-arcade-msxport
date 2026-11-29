@@ -125,7 +125,7 @@ ZERO_OK = {"BB_X2",                                    # (BM3b: tools/msxbomb.py
            "CP_CAB", "CAB_B",                         # (F8c: msx/crane.asm, tools/msxcrane.py: its first piece, its box's bottom)
            "VP_BODY", "VP_BODY1", "TAGSPR", "B4P_BODY_0",          # the labels whose value 0 is meant (the check after the assembly)
     "AN_B0_38", "AN_COL", "AN_R0", "DR_ON", "FV_LO", "HC_BLANK", "HUD_P5", "HUD_POW_X", "RSPR0", "SPR0", "TAG",
-    "CHEAT", "INVULN", "M6_ON", "M7_ON", "SCCFX_ON", "LAB", "THUG100", "MAGNETS", "MG_SLIDE", "PC_MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
+    "CHEAT", "INVULN", "M6_ON", "M7_ON", "SCCFX_ON", "LAB", "THUG100", "MAGNETS", "MG_SLIDE", "PC_MAPS", "PC_R8MAPS", "M5_CAP", "RBV", "SO_TYPE", "DFL_ON", "DF_R0", "DF_C0F", "PCK_R",
     "VS_H1Y",                                          # (b6h: the riders' strip's first home, line 0: tools/msxvan.py)
     "BN_BG", "GUN0_X",                                 # (F6: the bonus's screen first in its blob, the gun's atlas x)
     "STZ_0", "BPZ_0", "ENZ_0", "BN_TAB", "BN_BOX",     # (R6, tools/zxpics.py: a packed blob's first stream; BON's tables
@@ -153,7 +153,7 @@ PC_GMAX = 24                    # a shape's 8-line groups at most (msx/pieces.as
 PC_BANKS = 12                   # the banks a map's pieces may take (F8a: map 3's flights take 9)
 
 
-def pieces_blob(path: Path) -> bytes:
+def pieces_blob(path: Path, onebit: bool = False) -> bytes:
     """A map's scenery pieces in front of the sprites (tools/levelprops.py's .pieces; F5's b5, b5b, F8a: msx/pieces.asm):
     their count, a record each by x (world x of the first column and of the column after the last, world y of
     the first row and of the row after the last, rows, bytes a row, its shape's table's offset from the count, the
@@ -166,7 +166,10 @@ def pieces_blob(path: Path) -> bytes:
     strips lie in one bank; when they do not all fit the blob's bank they go on in banks of their own, each one
     starting as the blob's does (PC_FF bytes FFh, the strips at the count's address: the blob then starts a bank).
     No view of the sprite plane's 288 columns (x -32..255) and the play field's lines with 16 more each side (232)
-    may meet more than PC_VMAX of them (x_pc_mask keeps that many)."""
+    may meet more than PC_VMAX of them (x_pc_mask keeps that many). (TRX1) onebit: the 1-bit strips of FAR24's
+    copy (the turbo R's map 3): the blob holds the count, the records, the tables and the spans only, each shape's
+    table entries all (k, 0); returned with each shape's strips (its columns j 0 .. wb - 1, h opaque bytes each), which
+    main puts into far banks' tails (msx/pieces.asm p1_keys: p1_shp; the shifts made at run time)."""
     ps = []
     for line in path.read_text().splitlines():
         _, x0, y0, wb, h, hx = line.split()
@@ -197,6 +200,21 @@ def pieces_blob(path: Path) -> bytes:
             sp += bytes((min(cols), max(cols) + 1)) if cols else bytes((255, 0))
         spans.append(bytes(sp))
     head = 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans)
+    if onebit:
+        out = bytearray([0xFF] * PC_FF)
+        out.append(len(ps))
+        mx1 = 0
+        for x0, y0, wb, h, m in ps:
+            mx1 = max(mx1, x0 + 8 * wb)
+            k = shapes.index((wb, h, m))
+            out += struct.pack("<HHHHBBHHH", x0, x0 + 8 * wb, y0, y0 + h, h, wb, 1 + PB_LEN * len(ps) + PC_TAB * k,
+                               mx1, wb * h)
+        for k in range(len(shapes)):
+            out += struct.pack("<BH", k, 0) * 8
+            out += struct.pack("<H", 1 + PB_LEN * len(ps) + PC_TAB * len(shapes) + sum(len(sp) for sp in spans[:k]))
+        for sp in spans:
+            out += sp
+        return bytes(out), [bytes(m[r * wb + j] for j in range(wb) for r in range(h)) for wb, h, m in shapes]
     blocks = []                                 # (shape, s, the shift's strips)
     for k, (wb, h, m) in enumerate(shapes):
         for s in range(8):
@@ -565,6 +583,11 @@ def main(argv: list[str]) -> int:
         i = argv.index("--pcmaps")
         pcmaps = {int(v) for v in argv[i + 1].split(",") if v}
         argv = argv[:i] + argv[i + 2:]
+    pcr8 = set()                                # (TRX1) the maps whose pieces mask on the R800 only (FAR24)
+    if "--pcr8" in argv:
+        i = argv.index("--pcr8")
+        pcr8 = {int(v) for v in argv[i + 1].split(",") if v}
+        argv = argv[:i] + argv[i + 2:]
     lab = 0                                     # a lab build's switch (LAB in rom.inc: 0 in the product; a
     if "--lab" in argv:                         # lab's number, docs/F5_DESIGN.md section 9, e.g. 91)
         i = argv.index("--lab")
@@ -673,6 +696,9 @@ def main(argv: list[str]) -> int:
     st_rows = {}
     sd_at, ff_src = {}, {}                                # map -> its solids' offset in its blob M<n> (msx/solids.asm)
     pc_at = {}                                  # map -> its scenery pieces' offset in M<n> (msx/pieces.asm)
+    pc1_at = {}                                 # (TRX1) the same for --pcr8's 1-bit blob (FAR24's copy)
+    p1_strips, p1_head, p1_map = [], b"", 0   #   its head and its shapes' strips (map 3 only: msx/pieces.asm pqm_r8)
+    p1_place = {}                               #   shape -> (far name, its index, offset in the bank, bytes)
     pal_at = {}                                 # map -> its palette's grades' offset in M<n> (msx/far4.asm ms_cpy)
     cars = {}                                   # map -> its police car's prefix and the V9958's row patch
     map_strips = {}                             # map -> its tile strips (2 KiB each), placed in slots
@@ -746,12 +772,18 @@ def main(argv: list[str]) -> int:
             sd_at[num] = at
             words += sdb
         pcp = mprefix.with_suffix(".pieces")    # its scenery pieces' opaque pixels (F5's b5, msx/pieces.asm):
-        if pcp.exists() and (pcmaps is None or num in pcmaps):  # after its solids, within one bank (UX1a: --pcmaps)
+        r8 = pcp.exists() and num in pcr8 and not (pcmaps is None or num in pcmaps)
+        if pcp.exists() and (pcmaps is None or num in pcmaps or r8):  # after its solids, within one bank (UX1a: --pcmaps)
             try:
-                pcb = pieces_blob(pcp)
+                if r8:                                  # (TRX1: --pcr8, the 1-bit blob: its head and its
+                    p1_head, p1_strips = pieces_blob(pcp, onebit=True)   # strips go into far banks' tails, so
+                    p1_map = num                        # the map's own stream stays as without them)
+                else:
+                    pcb = pieces_blob(pcp)
             except ValueError as e:
                 print(e, file=sys.stderr)
                 return 1
+        if pcp.exists() and (pcmaps is None or num in pcmaps):
             at = len(words)
             if at // BANK != (at + len(pcb) - 1) // BANK or (len(pcb) > BANK and at % BANK):
                 words += bytes((at // BANK + 1) * BANK - at)        # (F8a: a blob of several banks starts one)
@@ -991,6 +1023,10 @@ def main(argv: list[str]) -> int:
         else:
             lines.append("        db 0\n        dw 0")
     (out.parent / "pieces.inc").write_text("\n".join(lines) + "\n")
+    lines = ["; generated by tools/mkrom.py: pc_tab for FAR24's copy of msx/pieces.asm (TRX1), the maps whose pieces mask on the R800 only",
+             "pc_tab:"]
+    lines += ["        db 0\n        dw 0"] * 6           # (FAR24's assembly writes it again with the head's place)
+    (out.parent / "pieces1.inc").write_text("\n".join(lines) + "\n")
     for name, path, _ in blob_at:               # (F5's b6) a blob's table for a far bank (tools/msxvan.py's
         tab = path.with_name(path.stem + "_tab.inc")   # van_tab.inc: msx/far8.asm includes it)
         if tab.exists():
@@ -1128,6 +1164,7 @@ def main(argv: list[str]) -> int:
         f"MAGNETS:    equ {int(mag > 0)}",
         f"MG_SLIDE:   equ {int(mag == 2)}",
         f"PC_MAPS:    equ {sum(1 << n for n in pc_at)}",
+        f"PC_R8MAPS:  equ {(1 << p1_map) if p1_head else 0}",
         f"M5_CAP:     equ {m5cap}",
         f"RB_CAP:     equ {rbcap}",
         f"THUG100:    equ {thug100}",
@@ -1273,6 +1310,33 @@ def main(argv: list[str]) -> int:
         if far is None:                         # (ROOM1: a reserved bank, left empty)
             fbs.append(b"")
             continue
+        if far_name(far, n) == "FAR24":       # (TRX1) before FAR24 (msx/pieces_r8.asm): the 1-bit strips into the tails
+            p1_used = {}                        # of banks built before it, the largest first; p1shp.inc: each shape's
+            for k, data in sorted(list(enumerate(p1_strips)) + ([("H", p1_head)] if p1_head else []),
+                                  key=lambda kd: -len(kd[1])):  # (H: the head, its 16 FFh bytes first)
+                for c in ("FAR15", "FAR12", "FAR16", "FAR13", "FAR14", "FAR19"):
+                    fnl = [far_name(f, i) for i, f in enumerate(fars)]
+                    ci = fnl.index(c) if c in fnl else n
+                    if ci >= n or fars[ci] is None:
+                        continue
+                    off = BANK - p1_used.get(c, 0) - len(data)
+                    if off >= len(fbs[ci]):
+                        p1_used[c] = BANK - off
+                        p1_place[k] = (c, ci, off, data)
+                        break
+                else:
+                    print(f"the 1-bit strips of {len(data)} bytes: no far bank's tail holds them", file=sys.stderr)
+                    return 1
+            if p1_head:
+                hc, _, hoff, _ = p1_place["H"]
+                (out.parent / "pieces1.inc").write_text(
+                    "; generated by tools/mkrom.py: pc_tab for FAR24's copy of msx/pieces.asm (TRX1): the 1-bit blob's head\n"
+                    "pc_tab:\n" + "".join(f"        db {hc}_BANK\n        dw {0x8000 + hoff + PC_FF}\n" if n == p1_map
+                                          else "        db 0\n        dw 0\n" for n in range(2, 8)))
+            (out.parent / "p1shp.inc").write_text(
+                "; generated by tools/mkrom.py: p1_shp (TRX1, msx/pieces.asm p1_keys): each shape's 1-bit strips, bank, address\n"
+                "p1_shp:\n" + "".join(f"        db {p1_place[k][0]}_BANK\n        dw {0x8000 + p1_place[k][2]}\n"
+                                      for k in range(len(p1_strips))))
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
         sfx_n = ".far" if n == 0 else f".far{n + 1}"
         fbin = out.with_suffix(sfx_n + ".bin")
@@ -1296,6 +1360,14 @@ def main(argv: list[str]) -> int:
             print(f"{far}'s jump table: {' '.join(bad)} not at msx/equ.inc's address", file=sys.stderr)
             return 1
         fbs.append(fb)
+    for k, (c, ci, off, data) in sorted(p1_place.items(), key=lambda kv: str(kv[0])):   # (TRX1) into their tails
+        fb = bytearray(fbs[ci].ljust(BANK, b"\0"))
+        if len(fbs[ci].rstrip(b"\0")) > off and fbs[ci][off:off + len(data)].strip(b"\0"):
+            print(f"{c}: its code reaches the 1-bit strips at {off}", file=sys.stderr)
+            return 1
+        fb[off:off + len(data)] = data
+        fbs[ci] = bytes(fb)
+        print(f"map {p1_map}'s 1-bit blob, {'its head' if k == 'H' else f'shape {k}'}: {len(data)} bytes in {c} (bank {far_banks[ci]}) at {0x8000 + off:04X}h")
     sb = b""
     if snd:
         (out.parent / "main_labels.inc").write_text(out.with_suffix(".labels").read_text())
