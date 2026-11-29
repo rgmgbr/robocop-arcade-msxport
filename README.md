@@ -29,9 +29,8 @@ anything generated in `build/`.
   `-romtype KonamiSCC`).
   - **MSX Pico+:** the mapper is "ROM_KON5" (Konami SCC). The ROM carries that tag at 4010h, so the
     Pico+'s firmware picks the mapper by itself.
-- **[PLACEHOLDER: MAGNETS. Round 4's magnets on the turbo R, the user's decision of 2026-11-29.]**
-  If they move: "On a turbo R, round 4's magnets move on their chains as in the arcade (the R800 only;
-  the round then shows fewer pictures a second there)." If not: delete this item.
+- On a turbo R, round 4's magnets move on their chains as in the arcade (the R800 only; the round shows
+  fewer pictures a second there while they move).
 
 ### What each machine gets
 
@@ -40,7 +39,7 @@ anything generated in `build/`.
 | MSX2 (V9938) | The baseline. The effects are synthesized on the SCC and the PSG from the arcade's sounds. Where the machine is slow, a picture shows up to 4 game steps (round 1 up to 3). |
 | MSX2+ (V9958) | The V9958's scroll registers; otherwise as the MSX2. |
 | Panasonic FS-A1WX, FS-A1WSX and FS-A1FX (MSX2+); the OCM-PLD machines with KdL's firmware (1chipMSX, Zemmix Neo, SX-2, SM-X) | The Z80's turbo (5.37 MHz) while you play; the title, the bonus rounds and the ending run at the standard 3.58 MHz. Faster than a plain MSX2+, still slower than the arcade on rounds 8 and 9. To play without the turbo, hold N while you switch on or reset the machine, until the title appears. |
-| MSX turbo R | The R800: about the arcade's pace on most rounds. The arcade's samples for every effect; RoboCop and the enemies pass behind round 5's stair flights and the ceiling lasers are animated, as in the arcade. **[PLACEHOLDER: MAGNETS, as above.]** |
+| MSX turbo R | The R800: about the arcade's pace on most rounds. The arcade's samples for every effect; RoboCop and the enemies pass behind round 5's stair flights and the ceiling lasers are animated, as in the arcade. Round 4's magnets move on their chains, as in the arcade. |
 
 On the MSX2 and the MSX2+ the game runs slower than the arcade: about half its pace on the busiest
 rounds. The release notes give the measured figures.
@@ -121,10 +120,9 @@ GAME OVER.
 - **The sound:** on the MSX2 and the MSX2+ the effects are synthesized on the SCC and the PSG from the
   arcade's sounds; the shutter, the voices, the attract's sounds and the jingle stay the arcade's
   samples. The turbo R plays the arcade's samples for every effect.
-- **[PLACEHOLDER: MAGNETS.]** If they move on the turbo R: "Round 4's magnets move on their chains on
-  the turbo R only; on the MSX2 and the MSX2+ they [the main thread: what the player sees there]. On the
-  turbo R each picture waits for them, so round 4 shows fewer pictures a second there." If not: "Round
-  4's magnets [the main thread: what the player sees] on every machine."
+- Round 4's magnets move on their chains on the turbo R only; on the MSX2 and the MSX2+ round 4 has no
+  magnets (a 3.58 MHz Z80 cannot draw them at a playable pace). On the turbo R each picture waits for
+  them, so round 4 shows fewer pictures a second there while they move.
 
 The known issues are in the release notes.
 
@@ -143,8 +141,8 @@ make test                         # the tools' unit tests
 ```
 
 The set is MAME's `robocop`, "Robocop (World, revision 4)". Old dumps carry the two PROMs at double
-size; `make set` takes their first halves. **[PLACEHOLDER: the release's build options. Release 1.0.0
-is built with `make rom` (MAG=2 if round 4's magnets move on the turbo R).]**
+size; `make set` takes their first halves. Release 1.0.0 is built
+with `make rom` and its defaults (MAG=2: round 4's moving magnets on the turbo R).
 
 ## Working with the original
 
