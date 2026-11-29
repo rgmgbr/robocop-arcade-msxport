@@ -82,7 +82,7 @@ OWN_NAME = [
                                                    #   R800 only, its keys at PCR + 0-56 (PCQX), its RAM P1_* (C7A0h-C832h)
     (r"PCR|PCQ", (2, 5), "play"),                  # (F12c30) the pieces' block: maps 2 and 5 (PC_MAPS 36); (F12c31) its keys, PC_MS
                                                    #   and PC_SET at PCQ (PC_SET+1 bytes), the rest the span pc_rest
-    (r"CG_HLD|CG_HCN|CG_RT", (6, 7), "play"),       # (F12c30) CG3+5-+7 (msx/cagevdp.asm): maps 6-7 only
+    (r"CG_HLD|CG_HCN|CG_RT|CG_RJR|CG_RJ", (6, 7), "play"),   # (F12c30) CG3+5-+7, (FIX44) +8-+9 (msx/cagevdp.asm): maps 6-7 only
     (r"FF_MP7", (7,), "play"),                     # (F12c14) map 7's pairs only (x_ff_init: FF_BASE on map 7)
     (r"FF_.*", (5, 6), "play"),                    # the fighters (maps 5-6's turrets, spikes and lasers: msx/far23.asm;
                                                    #   M6b3: map 6 by the stream, msx/ram.inc FF_ST). (THUG5b) Map 7 has no
@@ -708,7 +708,7 @@ def main(argv=None) -> int:
         # (F12c14) maps 6-7's cage block CG2 (msx/cagevdp.asm): its box, +0-+4, has no name (CG_Y.. CG_OFF name +5-+13)
         EXTRA.append(("cg2_box", "CG2", "CG2+5", (6, 7)))
         EXTRA.append(("cg3_blk", "CG3", "CG3+5", (6, 7)))    # (F12c21) map 7's third cage block (cleared on map 6):
-        EXTRA.append(("cg3_tail", "CG3+8", "CG3+14", (6, 7)))
+        EXTRA.append(("cg3_tail", "CG3+10", "CG3+14", (6, 7)))   # (FIX44) +8, +9 are CG_RJ, CG_RJR
         EXTRA.append(("cg4_blk", "CG4", "CG4+14", (6, 7)))    # (F12c29) map 7's fourth cage block (cleared on map 6)  # +5-+7 are CG_HLD, CG_HCN, CG_RT (F12c26)
     bad, found, notes = 0, set(), {}
     for rbv in a.rbv or (0, 1):

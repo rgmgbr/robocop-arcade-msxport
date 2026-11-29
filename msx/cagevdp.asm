@@ -189,6 +189,10 @@ cgt1:
         jr nz,cgt9
 cgt1m:
         call cg_assign
+        if M7_ON                ; (FIX44) map 7: while a row job runs, a still cage's job that keeps off its lines first
+        call cg_rowp
+        jr nz,cgt9
+        endif
         call cg_ride            ; (M6a3) the ridden lift's block first (NZ: it is CG2's), else the blocks take turns
         call nz,cg_swap
         if M7_ON                ; (F12c21) map 7: or CG3's; then the third block's try
@@ -360,6 +364,104 @@ cg_turn:                        ; (F12c26) maps 7 and 6 (C1): CG_RT 1 (the last 
         ret nz                  ; ridden lift took the next job again (FS-A1GT d0208: lift 2 waited 13 ticks; HB d0348)
         xor a
         ld (CG_RT),a
+        ret
+cg_rowp:                        ; (FIX44) map 7, a row job under way (rj_on): each block whose lift stands still this tick
+        xor a                   ; (CG_V) and is not the one ridden is tried with CG_RJ 1: cg_vnr then refuses its job only
+        ld (CG_RJ),a            ; when its box drawn or its want meets the ring lines the row takes. NZ: a job started.
+        ld a,(st_map)           ; Before, every cage job waited for the row jobs, which on the Expert run back to back
+        cp 7                    ; while the camera climbs (16 ticks for one row at 207-222 of r9's map 7): a cage whose
+        jr nz,cgrp_z            ; rows were drawn came into the view first undrawn (TB142's r9e d0416: lift 3 at the
+        ld a,(rj_on)            ; view's top, its block taken at 415, its job refused till 419), or cut at the ring's
+        or a                    ; old edge (lift 2's top lines at 216-222: the box drawn 9 lines, the view 13). The
+        ret z                   ; row job's lines are not touched, so it goes on after the cage job (feed_step's edf
+        ld a,(CG_RJR)           ; first, as between two cage jobs); the ridden lift's cage keeps the old order (cg_hold).
+        or a                    ; Once a row job: a pass that starts no job is not run again till the next row job
+        ret z                   ; (x_cg_trim sets CG_RJR at its start; dr0-dr1 and so the wants stand till its end)
+        call cgrp_all
+        ret nz
+        ld (CG_RJR),a
+        ret
+cgrp_all:
+        call cgrp_one
+        ret nz
+        call cg_swap            ; (CG2's block into LVD)
+        call cgrp_one
+        ret nz
+        call cg_swap3           ; (CG3's)
+        call cgrp_one
+        ret nz
+        call cg_swap4           ; (CG4's)
+cgrp_one:                       ; the block in LVD: NZ when its job started (a refusal is Z: the next block is tried)
+        ld a,(LVD+12)
+        and 0Fh
+        cp 0Fh
+        jr z,cgrp_z
+        ld c,a
+        ld b,0
+        ld hl,CG_V
+        add hl,bc
+        ld a,(hl)
+        or a
+        jr nz,cgrp_z            ; (its lift moves this tick)
+        ld a,(r_f236)
+        and 10h
+        jr z,cgro1
+        ld a,(lf_slot)
+        cp c
+        jr z,cgrp_z             ; (the ridden one)
+cgro1:
+        ld a,1
+        ld (CG_RJ),a
+        call cg_try
+        xor a
+        ld (CG_RJ),a
+        ld a,(ed_job)           ; (LV_JOB: started)
+        or a
+        ret
+cgrp_z:
+        xor a
+        ret
+cg_vnr:                         ; (FIX44) cg_vneed; with CG_RJ 1 (cg_rowp) a row job under way refuses the job only when
+        ld a,(CG_RJ)            ; the box drawn (LVD+2-+4) or the want (+15-+17) meets the row's ring lines, (rj_row mod
+        or a                    ; 16) x 16 and the 15 after (msx/vscroll_far.asm x_vrows: on both pages on the V9938;
+        jp z,cg_vneed           ; x_cg_trim took them out of the boxes drawn at its start); the view's own rows as before
+        ld a,(rj_on)
+        or a
+        jp z,cg_vneed
+        ld a,(rj_row)
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a                  ; C = the row's first page line
+        ld hl,LVD+2
+        call cgm_meet
+        ret nz
+        ld hl,LVD+15
+        call cgm_meet
+        ret nz
+        jp cgv_rows
+cgm_meet:                       ; HL -> a box's first page line (+1 its width, 0: none; +2 its lines), C = the row's first
+        ld e,(hl)               ; line: NZ when the box meets the row's 16 lines (the ring's lines mod 256)
+        inc hl
+        ld a,(hl)
+        or a
+        ret z
+        inc hl
+        ld b,(hl)
+        ld a,c
+        sub e                   ; (the row's first line within the box)
+        cp b
+        jr c,cgm_y
+        ld a,e
+        sub c                   ; (the box's first line within the row)
+        cp 16
+        jr c,cgm_y
+        xor a
+        ret
+cgm_y:
+        or 1
         ret
 cg_rtset:                       ; (F12c26) at a job's start (cgj2): CG_RT 1 when it is the ridden lift's (CG_K) on map 7;
         push bc                 ; (C1) and on map 6: there the ridden lift's block took every job of a ride, so lift 4's
@@ -686,7 +788,11 @@ cgr3:
         cp (hl)
         ret z
 cg_job:
+        if M7_ON
+        call cg_vnr             ; (the camera's rows first; FIX44: in cg_rowp's tries a row job only over its lines)
+        else
         call cg_vneed           ; (the camera's rows first)
+        endif
         ld b,1
         ld hl,CG_NV
         jr nz,cg_refuse
@@ -2083,6 +2189,10 @@ x_cg_trim:
         ld a,(LF_RAM+1)
         dec a
         jr nz,ctr9
+        if M7_ON                ; (FIX44) maps 6-7: a row job starts, cg_rowp's pass wanted for it (CG3's tail)
+        ld a,0FFh
+        ld (CG_RJR),a
+        endif
         call ctr_one
         ld ix,CG2
         call ctr_one
@@ -2158,6 +2268,7 @@ cg_vneed:                       ; (M6b3: msx/vscroll_far.asm's x_vr_need, moved 
         ld a,(rj_on)            ; tile strips filled) NZ while a row job runs or the view's own rows are not all drawn
         or a                    ; (vr_want's test without its row each side, which the feeder starts between two cage
         ret nz                  ; jobs): the cage's job waits for them (A, BC, DE, HL spent)
+cgv_rows:                       ; (FIX44: cg_vnr's way in, the view's own rows only)
         ld hl,(cam_y)           ; (FAR2's cy_rows: B the view's first map row, C its last)
         ld de,-256
         add hl,de
