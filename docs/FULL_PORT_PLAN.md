@@ -10913,3 +10913,11 @@ Hard of 2026-11-14.
   magnets' want; the crates' explosion is drawn over the magnet's bands as the arcade's; the hold lets a waiting solid's
   redraw finish. FS-A1GT with MAG 2: UX1a's course 638/638 and e_r4 416/416 exact, 84.2 % of MAG 0's pace. The Expert
   with MAG 0: e_r4 has main's logic. TB145 switches the product to MAG 2 (the turbo R only) with its gate.
+- **TB145 (V; test145 SENT 2026-11-29 ~12:05; report build/archive/m2/tb/tb145.md; merged with ref_int25):** product
+  dc6ea385..., cheat 1a56d659...; MAG 2 in the product (38d2b3c). Gate 22 PASS vs ref_int25; r9 endings exact (1064,
+  1013, 1150), r8 771, mapa 4 on the FS-A1GT 640/418 exact, ED-209's scenes exact; the shutter's bytes the same. The
+  turbo R's mapa 4 with the magnets: 29.93 -> 25.20 ticks a second (84 %) but **28.83 -> 8.20 pictures a second**
+  (e_r4; UX1a's course 22.3 -> 12.9): the user decided on the steps' figure only, so they are asked again.
+- **The user's order (2026-11-29 ~11:45):** the final step before the first public release (v1.0) and opening the code on
+  GitHub: raise the performance generally, with ultracode on and budget (the meter at 77 %), without running out; the
+  release near the end of the week's tokens. PERF1 (a workflow of work packages, then an integration gate) next.
