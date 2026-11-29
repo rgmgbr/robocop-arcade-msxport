@@ -285,6 +285,10 @@ prs12:     equ FAR_AT+6        ; (F7t2a) map 4's presses' tick (msx/press.asm, f
 st3_12:    equ FAR_AT+9        ; (F7t2a2: FAR10's room) RoboCop's state 3 (msx/st3.asm; msx/far10.asm j_st3_10 through kb_map)
 vqm12:     equ FAR_AT+12       ; (F7t2a2) the boss set's movers dropped (msx/vqm10.asm; msx/far10.asm j_vqm10, f12go)
 bmf12:     equ FAR_AT+15       ; (F7t3g) msx/press.asm bm_first, from msx/far16.asm x_edt16 (every map)
+mfh12:     equ FAR_AT+18       ; (MAG9-S, MG_SLIDE builds) map 4's magnets' strips held and CS, JP (msx/magfast12.asm mf_hold)
+mfu12:     equ FAR_AT+21       ;   the strips' 30 map words' sum (mf_sum)
+mfc12:     equ FAR_AT+24       ;   BG and PS composed (mf_comp)
+mfd12:     equ FAR_AT+27       ;   a move drawn (mf_draw; msx/magfast.asm in FAR14 calls them through fx_far)
 ar_29:     equ FAR_AT+3        ;   $29's own tick (F7h6: msx/enemies.asm en_step through msx/far11.asm j_van_wo)
 e25_init:  equ FAR_AT+9        ; msx/far22.asm's (FAR22_BANK, F12b0): $25 spawned (F12b: from $27's action 2); tools/mkrom.py
                                ;   checks every j_ entry of a far bank against this file (F8c6: main's build stopped there)

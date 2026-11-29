@@ -16,6 +16,9 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/fa
         include "gren_ram.inc"  ; (gn_copy's state)
         include "magnet.asm"
         include "magvdp.asm"
+        if MG_SLIDE
+        include "magfast.asm"  ; (MAG9-S) the moves from precomposed strips
+        endif
 GC_CMD:    equ cmd_p            ; (gncopy.asm's command and its issue: msx/far5.asm's)
 GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (map 4: never the van's two pages)
