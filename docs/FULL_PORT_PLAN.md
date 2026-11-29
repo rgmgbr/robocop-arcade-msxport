@@ -10926,3 +10926,10 @@ Hard of 2026-11-14.
   commands' Z80 side), SPR (the sprites), SOL (the solids' meets once a tick), SND (the interrupts and the sound's fixed
   work), MAG (mapa 4's magnets' cheaper redraw on the turbo R); then one integration agent merges the ready ones and runs
   the whole gate and the pace table. Estimated 4-5 % of the week (the meter at 77 % at the start).
+- **PERF1 (V; merged 1916db3; report build/archive/m2/pace/perf1.md; ref_int26):** of six FREE packages two paid: SPR
+  (en_rows in FAR18 with fast loops; the fixed code 16,363 -> 16,047 bytes) and FTR (the fighters' tick walk, FAR28).
+  Expert mapa 8 -1.6 ms a tick, mapa 9 -0.7; HB-F1XDJ mapas 7/8 -1.2/-1.3; the rest within noise. Dropped: VDP (the Z80
+  mostly waits there; writing fewer registers does not pay), SOL (0.3 ms at most), MAG (every cheaper redraw slower: MAG
+  stays 0, no magnets), SND (its one FAIL was MAG 2's MGR byte: re-gate on MAG 0, about -0.4 ms on maps 1 and 3). The
+  workflow cost about 2 % of the week (705 -> 716 W). Open: map 7's right edge, x 253-255, 3 pictures in r9 on the FS-A1FX
+  with the turbo (FIX43's class; main has it too).
