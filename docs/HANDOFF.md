@@ -214,6 +214,11 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test145 SENT (2026-11-29 ~12h05, dc6ea385; replaces test144):** MAG 2 in the product (mapa 4's moving magnets
+       on the turbo R), map 1's ED-209 in the arcade's slot order (FIX49), the grenade over an explosion (MAG6). ref_int25.
+       Turbo R mapa 4: 84 % of the steps but 8.2 pictures a second against 28.8 (e_r4): the user is asked again.
+       The user's order (~11h45): raise the performance generally with ultracode (budget at 77 %), then release v1.0
+       and open the code, near the end of the week's tokens.
      - **test144 SENT (2026-11-29 ~08h45, 2c1048a1; replaces test141-test143):** mapa 7's left-out bomb ball hidden
        (FIX48); map 3's last one-picture classes were the checker's (FIX47). Gate 22 PASS vs ref_int24; r9 exact on three
        machines; the shutter as before. Asked the user: the meter; the magnets on the turbo R (~84 % pace); the SX-2
