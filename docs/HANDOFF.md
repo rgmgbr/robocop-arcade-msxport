@@ -21,9 +21,7 @@ For an AI assistant or a developer who picks this port up in another tool. Read 
 - **Language:** talk to the user in Brazilian Portuguese. Code, comments, docs and commits are in English.
 - **Git:**
   - commit every finished step as `git -c user.name=rgmgbr -c user.email=350658240+rgmgbr@users.noreply.github.com`;
-  - push main to origin (HTTPS);
   - never commit ROMs, build/, data extracted from the arcade, or the MSX2 Technical Handbook;
-  - never mention account changes, history rewrites or push orders in anything public.
 - **Fidelity:**
   - the arcade's behaviour is implemented without asking;
   - new art goes to the user as a preview first;

@@ -1506,7 +1506,7 @@ around the stage".
 
 - github.com/rgmgbr/robocop-arcade-msxport, private since 2026-11-06 (the user's decision). Making
   it public is the user's call.
-- Commit and push each finished step. The remote is HTTPS: SSH is not set up for this account here.
+- Commit each finished step.
 - The engine is msx/game.asm and the modules it includes, one assembly in robocop2's layout
   (split 2026-11-08 at the user's question; the ROM came out identical byte for byte): equ.inc,
   ram.inc, frame, isr, vdp, scroll, input, robocop, shots, robosprites, budget, enemies, bullets,
