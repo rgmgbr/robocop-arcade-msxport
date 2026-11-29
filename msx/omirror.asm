@@ -15,12 +15,8 @@
 OM_TOP:    equ 123             ; ED-209's box's top page line, its scratch's x and line (msx/ed209.asm ED_TOP, ED_SX,
 OM_SX:     equ 108             ;   ED_CY: checked there)
 OM_CY:     equ 512
-OM_CX:     equ tc_slot+27      ; msx/ed209.asm's ex_cx (word), ex_cw, ex_ux (word), ex_uw, ex_nbw, ex_dfl (EDO = tc_slot)
-OM_CW:     equ tc_slot+29
-OM_UX:     equ tc_slot+30
-OM_UW:     equ tc_slot+32
-OM_NBW:    equ tc_slot+42
-OM_DFL:    equ tc_slot+25
+; ED-209's state read here (msx/ed209.asm, EDO = tc_slot): ex_dfl +25, ex_cx +27, ex_cw +29, ex_ux +30, ex_uw +32,
+; ex_nbw +42 (checked there)
 
 ; --- an enemy's spawn (msx/cold_far.asm x_en_spawn, through fx_far): C = the record as queued (bit 7: a replacement)
 x_omsp:
@@ -117,7 +113,7 @@ omk2:
         ret z
         xor a
         ld (om_redo),a
-        ld hl,OM_DFL            ; (a flash drawn that is not its own: ed_want draws its picture again; ej9 clears it)
+        ld hl,tc_slot+25            ; (a flash drawn that is not its own: ed_want draws its picture again; ej9 clears it)
         set 7,(hl)
         ret
 
@@ -138,7 +134,7 @@ oms1:
         ld a,(ex_job)
         cp 20
         jr nz,oms3
-        ld a,(OM_NBW)           ; 20: his cache's lines in the box, when he has one (no box in view: the step 14
+        ld a,(tc_slot+42)           ; 20: his cache's lines in the box, when he has one (no box in view: the step 14
         or a                    ; path, its old background kept)
         jr z,oms8
         ld hl,fo_cap
@@ -244,7 +240,7 @@ om_rect:                        ; om_j's rectangle: HL = its map x, C = its page
         ret
 
 om_xclip:                       ; HL = a box's map x, C = its width: A = the columns it shares with the job's [ux, ux +
-        ld de,(OM_UX)           ; uw) (0: none), E = the first one's in the box, D = in [ux, ux + uw)
+        ld de,(tc_slot+30)           ; uw) (0: none), E = the first one's in the box, D = in [ux, ux + uw)
         or a
         sbc hl,de
         jr c,omx1
@@ -253,7 +249,7 @@ om_xclip:                       ; HL = a box's map x, C = its width: A = the col
         jr nz,omx0
         ld d,l
         ld e,0
-        ld a,(OM_UW)
+        ld a,(tc_slot+32)
         sub l
         jr c,omx0
         cp c
@@ -272,7 +268,7 @@ omx1:
         sub e
         jr c,omx0
         ld c,a
-        ld a,(OM_UW)
+        ld a,(tc_slot+32)
         cp c
         ret c
         ld a,c
@@ -480,7 +476,7 @@ om_cut:
         ld a,(ED_PH)
         or a
         jp z,omc_z
-        ld a,(OM_CW)
+        ld a,(tc_slot+29)
         or a
         jp z,omc_z
         ld c,a                  ; C = cw
@@ -494,7 +490,7 @@ om_cut:
         ld h,(ix+1)
         ld de,WORLD_X0          ; (its map x: the world's)
         add hl,de
-        ld de,(OM_CX)
+        ld de,(tc_slot+27)
         or a
         sbc hl,de               ; HL = sx - cx
         jr c,omc1

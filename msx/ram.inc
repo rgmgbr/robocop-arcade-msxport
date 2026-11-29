@@ -1191,9 +1191,9 @@ cr_jk:     equ cr_sh+4         ; the stack whose cells are being redrawn + 1 (0:
         if (fx_cmd < tag_buf) | (fx_addr < fx_cmd+15) | (fx_addr+3 > tag_buf+32) | (tag_buf+32 > isr_own) | ((fx_addr+3 > fo_blk) & (fx_cmd < cr_jk+1)) | (cr_jk > VARS+09FFh)
         error "msx/ram.inc: fx_cmd and fx_addr not in tag_buf's 32 bytes, or over the field objects' state (fo_blk .. cr_jk), or that state past E9FFh"
         endif
-; (FIX49) map 1's object slot mirror and ED-209's job's gunmen (msx/omirror.asm), in map 1's free CC00h-CCFFh (tools/
-; ramlint.py --free 1:12); written on map 1 only
-OM_RAM:    equ 0CC00h
+; (FIX49) map 1's object slot mirror and ED-209's job's gunmen (msx/omirror.asm), in bytes free on every map (tools/
+; ramlint.py --free N:27, N 1-7); written on map 1 only
+OM_RAM:    equ 0CE52h
 om_vs:     equ OM_RAM          ; 7: each logic slot's virtual object slot (the arcade's lowest free of 30 at its spawn)
 om_ved:    equ OM_RAM+7        ; ED-209's (FFh: none)
 om_redo:   equ OM_RAM+8        ; 1: a gunman's copy cut at ED-209's box: its picture to be drawn again
