@@ -745,7 +745,9 @@ def main(argv: list[str]) -> int:
                         stage[yy, sx + c] = spic[r, c]
         if rdq3.read_bytes()[lab["ED_PH"] - 0xD000 + 6] == 96:
             lv = lab["LVD"] - 0xC100
-            df_busy.append((rc[lv] | rc[lv + 1] << 8, ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
+            # (FIX43b) the region's x signed: a slab rolling off the map's left edge put it below 0 (test141's FFDEh; the
+            # engine clamps it at 0 since FIX43b), and read unsigned the box missed the view: the escadas strip x 8-76
+            df_busy.append((struct.unpack_from("<h", rc, lv)[0], ring_line(rc[lv + 2]), rc[lv + 3], rc[lv + 4]))
     rbz = Path(F["gren"]).parent / "robot5.npz"
     bul = []
     if rbz.exists() and rcq.exists() and "st_map" in lab and ram_b("st_map") in (5, 6, 7) and {"RB_BLK", "RB_ON", "RB_TK"} <= set(labf) \
