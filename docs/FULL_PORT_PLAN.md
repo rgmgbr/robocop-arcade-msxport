@@ -10967,3 +10967,12 @@ Hard of 2026-11-14.
   But the ridden cage's check (P3) fails on r9, with and without FENCE: a cage's job takes 4-14 VBLs, 92 % of the show's
   waits expire, and the cage lags up to 16 lines behind its lift. Logic fine (L3 740/740 with the fighters' bytes masked).
   Per rend1_plan.md section 7, B ends; the release goes from main (option A).
+- **MAG10 (V; merged d2fc2c8; report build/archive/m2/f8/mag10.md): MAG 2 in the product** (mapa 4's moving magnets on the
+  turbo R from precomposed strips; the user: "ficou aceitável. vamos implementar"). t612: a pickup cell waited under
+  magnet 0's job and showed half new; the magnet forgets its columns, the cell is drawn, then the magnet over it. UX1a
+  734/734 exact; e_r4 93.2 % / 43.1 %, UX1a 89.0 % / 68.1 % of MAG 0's ticks / pictures. Gate: ref_int27 saved, 22 PASS; r9
+  exact on the Expert and the FS-A1GT. The Expert's map 6 SPD1 course parts at FF_REC/FF_END (A 237, B 33), unlisted:
+  accepted by the main thread as the fighters' VDP-gated cursor moved by MAG 2's few Z80 T-states (pictures exact).
+- **REL1 (merged b16bb23):** README.md and docs/RELEASE_v1.0.0.md for v1.0.0, the scrub (build/archive/m2/rel1.md); the
+  process lines dropped (993324e); Tested with openMSX 22.0, C-BIOS 0.31, MAME 0.289 and the author's real hardware
+  (the user's order, 2e790cc); the magnets filled in (b3bdcb7). TB146, the release candidate, running.
