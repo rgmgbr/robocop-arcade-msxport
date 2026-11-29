@@ -10882,3 +10882,6 @@ Hard of 2026-11-14.
   slot 4's. The port's ED-209 job keeps the gunman's old pixels (the 2-px spot). Design: ED-209's job composes the overlap
   in the order a 30-bit slot mirror gives (210-260 B, ~24 B RAM, ~20k T of VDP a picture while they overlap, I);
   checkframe must read the order too. FIX49 builds it.
+- **The user's decision (2026-11-29 ~09:30):** the arcade's moving magnets on mapa 4 on the turbo R ("sim"), accepting about
+  84 % of MAG 0's pace there, once every picture is exact. MAG5 next, after FIX49: the 30 inexact pictures, then the
+  product's MAG for the turbo R (MAG3's cheaper redraw if measured worth it).
