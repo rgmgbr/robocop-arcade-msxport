@@ -10941,3 +10941,8 @@ Hard of 2026-11-14.
   MAG9 (workflow, BRIEF build/archive/m2/f8/BRIEF_mag9.md): S (MAG 2 from precomposed strips, no hold, out of the
   presses' queue) and L (MAG 1, the links still, with a preview) built and measured in parallel; the target 95 % of MAG
   0's ticks and 90 % of its pictures a second, every picture exact. The magnets come before B if the budget runs short.
+- **FIX50 (V; merged; report build/archive/m2/tb/fix50.md):** map 7's right edge, x 253-255, in the last fight: item D's
+  repair (pxf_box) placed projectile boxes only at x - d_base, so slivers at page x 0-2 kept stale caches; the repair now
+  meets a box's wrapped columns (FAR4 +108 B). r9 to the ending exact on the HB-F1XDJ (998), the FS-A1FX with the turbo
+  and the Expert (1050); the fix alone: make rom (df2507aa) and make test pass (the main thread). PERF1's SND not kept (an
+  FS-A1GT map 7 FF_REC FAIL; at most 1.4 ms a tick). The user raised the budget cap to 95 % (the last 5 % for the release).
