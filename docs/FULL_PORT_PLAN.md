@@ -10786,3 +10786,10 @@ Hard of 2026-11-14.
   and 15.7 -> 22.0 steps a second, mapa 1 19.7 -> 23.5. Open: one R#7 write in a shown line (map 2's set-up, turbo), the
   gap3 harness and TB_RAM, e_n5's BB_V, x_n2's last tick, r8/r9 on the FS-A1FX. TRB1b closes them (BRIEF_trb1b.md);
   FIX41 runs beside it (one fix in: f3f3a3e, map 3's left-edge patch). Then TB141 (ref_int22 saved from its first gate).
+- **FIX41 (V; merged 9b1c6cc; report build/archive/m2/tb/fix41.md):** map 3's lasting left-edge patch was a grenade's box
+  at map x -6 (FFFAh) read as "none drawn" (FFh): the next job took its old picture into the cache and the end restored
+  it. gn_inview (V9958) now rejects x < 0, as the V9938's test; bank 42 only. Lab 35/35 exact (main 2/35). Traced, not
+  fixed: map 3's top-row slabs (a row's first picture shown before sb_job's turn: the row's entry or the camera's hold
+  must wait for the slabs' job); ED-209's draw list is +$28 1 like the thugs' (the slots' order decides who is in
+  front, so the checker's "ED-209 in front" holds only for some slots); map 7's right edge not met. FIX42 takes the
+  first two.
