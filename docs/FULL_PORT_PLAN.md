@@ -10921,3 +10921,8 @@ Hard of 2026-11-14.
 - **The user's order (2026-11-29 ~11:45):** the final step before the first public release (v1.0) and opening the code on
   GitHub: raise the performance generally, with ultracode on and budget (the meter at 77 %), without running out; the
   release near the end of the week's tokens. PERF1 (a workflow of work packages, then an integration gate) next.
+- **PERF1 (running; BRIEF build/archive/m2/pace/BRIEF_perf1.md; workflow wf_41d0d9bd-b0e):** six FREE packages in parallel
+  (the same logic, exact pictures, the same sound), each in its own clone: FTR (the fighters on mapas 8-9), VDP (the
+  commands' Z80 side), SPR (the sprites), SOL (the solids' meets once a tick), SND (the interrupts and the sound's fixed
+  work), MAG (mapa 4's magnets' cheaper redraw on the turbo R); then one integration agent merges the ready ones and runs
+  the whole gate and the pace table. Estimated 4-5 % of the week (the meter at 77 % at the start).
