@@ -214,6 +214,10 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test143 SENT (2026-11-29 ~07h10, 7d8dc23c; replaces test142 and test141):** mapa 9's cages at the view's top
+       (FIX44), the red ball for mapa 8's $2D lob (FIX45) and mapa 7's boss lob (FIX46). ref_int24. Gate 22 PASS; r9
+       exact on three machines; pace within 0.6 %. Asked the user: the meter; the magnets on the turbo R (~84 % pace).
+       Next: the user's test reports; ED-209's slot order on map 1; the magnets' 30 pictures if the user wants them.
      - **test142 SENT (2026-11-29 ~05h15, a9c29f3c; replaces test141):** test141 plus mapa 9's right edge in the last
        fight (FIX43) and mapa 5's left-edge strip (FIX43b); MAG4's magnets fix dormant (MAG 0: 84 % of the turbo R's
        pace, 30 pictures not exact). ref_int23. Asked the user: the arcade's magnets on the turbo R at ~84 % of the pace?

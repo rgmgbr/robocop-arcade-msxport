@@ -10853,3 +10853,8 @@ Hard of 2026-11-14.
   ball's cost -0.38 % ticks a second on the Expert, -0.23 % on the HB-F1XDJ. SPD1's map 5 parted only at known gates; r9
   1034/1034. Gate vs ref_int23: 19 PASS, 3 FAIL (e_m5/x_m5's rows after the timing parting at 127 s, FIX45's class).
   Next: TB143 (FIX44, FIX45, FIX46).
+- **TB143 (V; test143 SENT 2026-11-29 ~07:10, replaces test142 and test141; report build/archive/m2/tb/tb143.md; ref_int24):**
+  product 7d8dc23c..., cheat 4ada6ffc.... Gate vs ref_int23: 19 PASS, 3 FAIL (e_m5/x_m5 timing partings at 127 s);
+  ref_int24 saved, gate2 22 PASS. The shutter as test142's. r9 to the ending exact on the Expert, the HB-F1XDJ and the
+  FS-A1FX turbo (1034/1003/1175); r8 exact (770, 1329); no cut cage, no lob as a streak; map 3 and the escadas course
+  as test142; mapa 7's boss fight 231/231. Pace within 0.6 % of test142.
