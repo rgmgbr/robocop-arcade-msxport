@@ -38,7 +38,7 @@ FF_REC FF_Q FF_JOB | GC_CMD last_cmd | the fighters' solids job walks as far as 
 # union of a VDP job under way waits a tick (msx/far10.asm sd_meet sets st_edh, FIX23: SPD5's map 7 at tick 56); map 6's
 # cage drawer takes its block's job as the VDP frees (msx/cagevdp.asm: LVD+20, the cage picture's map x in the block, the
 # mask's LVD..LVD+19 being the rest: C1's map 6 at tick 173, after ed_job had parted at 168)
-st_edh | ed_job gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell waits a tick under a VDP job's union (sd_meet, FIX23)
+st_edh | ed_job gn_s gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell waits a tick under a VDP job's union (sd_meet, FIX23)
 @LVD+20 @LVD+21 | ed_job @LVD @LVD+1 @LVD+2 @LVD+3 @LVD+4 @LVD+12 @LVD+13 | map 6's cage block takes its job as the VDP frees (x_cg_tick)
 # (TRB1b) the ball's patterns' flag of each sprite set (BB_V + the set: FIX39 bb_v7, run as a set is uploaded) follows
 # the picture cadence: two builds' sets part where their pictures do (e_n5 tick 235 against main's base, TRX1's tick 233)
