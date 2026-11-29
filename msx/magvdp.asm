@@ -146,6 +146,33 @@ mh_feed:
         jr mh_out
 mh_end:
         pop bc
+        ld b,24                 ; (MAG8) a solid's redraw under way (msx/solids.asm x_sd_feed, cr_jk) goes on now, before
+mhe1:                           ; the picture, while it steps: a cell that waited for a magnet's job (x_mv_meet) tries
+        ld a,(cr_jk)            ; again at once, not at the next VBL (sd_wv). e_r4 on the FS-A1GT (MAG 2): a blinking
+        or a                    ; pickup under magnet 0 shown with 1 of its 2 cells new at t486. It stops when the redraw
+        jr z,mh_out             ; is done, makes no step (a cell under a picture: it waits as before) or after 24 feeds
+        push bc
+mhe2:
+        call vdp_busy
+        rrca
+        jr c,mhe2
+        ld hl,(cr_jc)           ; (cr_jc, cr_js: its place)
+        push hl
+        ld a,(vbl_count)
+        dec a
+        ld (sd_wv),a
+        ld hl,feed_step
+        call fx_keep
+        pop de
+        pop bc
+        ld a,(cr_jk)
+        or a
+        jr z,mh_out
+        ld hl,(cr_jc)
+        or a
+        sbc hl,de
+        jr z,mh_out
+        djnz mhe1
 mh_out:
         pop iy
         pop ix
