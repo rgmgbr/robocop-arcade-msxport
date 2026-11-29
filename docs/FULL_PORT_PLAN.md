@@ -10799,3 +10799,9 @@ Hard of 2026-11-14.
   fight): 11.42/2.86 steps/pictures a second with the turbo, 8.29/1.56 with N held; r9 to the ending exact but map 7's
   known edge. Main 7b6f91d: make rom (f2052350...) and make test pass. Open: the shutter's and the voices' play with the
   turbo, not measured (TB141 must). FIX42 runs (map 3's top-row slabs, ED-209's order on map 1); then TB141.
+- **FIX42 (V; merged ec31179; report build/archive/m2/tb/fix42.md):** map 3's top-row slabs: a row's end let the next row
+  job start before the slabs' job, so the camera showed the row without its slab. vr_done marks SB_HLD (LVD+12) when a
+  slab meets the row; the camera's y waits for the next slabs' job (FAR2 +98 B, FAR17 +13 B). e_c3 lab 51/51 exact (main
+  274 px); 9 held ticks per e_c3 run, none on SPD1's map 3. ED-209 against a gunman not built: the arcade orders them by
+  obj_free's slots, which the port does not record (a slot mirror and a new bank). Main ec31179: make rom (0b1a48bc...)
+  and make test pass. Next: TB141 (BRIEF_tb141.md).
