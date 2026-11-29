@@ -11,10 +11,12 @@ lab_keys:                       ; (FIX28b, the fixed code's room) a test build's
         call mapa
         call gk_far19
         endif
-        if CHEAT
+        if CHEAT                ; (MAG4) with TAG, FAR19's x_gk_cheat calls them after the test build's keys (the
+        if TAG == 0             ; fixed code's room for map 4's magnets: MAG 2's cheat build was 5 bytes over)
         ld a,FAR3_BANK
         call mapa
         call cheat_keys
+        endif
         endif
         pop af
         jp mapa
