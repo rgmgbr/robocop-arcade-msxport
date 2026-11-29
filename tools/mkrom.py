@@ -573,7 +573,7 @@ def main(argv: list[str]) -> int:
         i = argv.index("--m27")                 # delta, the atlases, the explosion, the grenade, the bike's
         m27_maps = {int(m) for m in argv[i + 1].split(",")}     # colours (blobs SPD, FL27, FL28, BM27,
         argv = argv[:i] + argv[i + 2:]          # GN27 must be given), their police car's light
-    mag = 2                                     # (UX1a) map 4's magnets: 0 off, 1 the chain standing still, 2 the
+    mag = 0                                     # (UX1a) map 4's magnets: 0 off, 1 the chain standing still, 2 the
     if "--mag" in argv:                         # chain sliding as the arcade's (MAGNETS, MG_SLIDE in rom.inc)
         i = argv.index("--mag")
         mag = int(argv[i + 1])
