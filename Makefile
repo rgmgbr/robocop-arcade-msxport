@@ -282,9 +282,9 @@ ENERGY ?= 40
 # of 2026-11-25, after test129 (Hard, their choice of 2026-11-14, was "impossible"). mkrom refuses spawn lists made
 # with another one.
 DIFF ?= normal
-# A test build for play tests (robocop2's CHEAT and INVULN; needs TAG): CHEAT=1 F5 ends the map at once
+# A cheat build for play tests (robocop2's CHEAT and INVULN; with TAG a test build, without it the release's cheat ROM): CHEAT=1 F5 ends the map at once
 # (the shutter, the next round), F4 fills RoboCop's energy; INVULN=1 (with CHEAT=1) no hit takes energy,
-# no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom.
+# no death a life and the time out kills no more. The ROM: build/rom/game_test<n>_cheat.rom (game_cheat.rom untagged).
 CHEAT ?=
 INVULN ?=
 # P7, several logic ticks a picture when the pictures are slow (tools/mkrom.py --cad MAX,ADAPT,DOWN,ONE[,BOSS4];

@@ -32,7 +32,8 @@ pal.inc the palette under each colour grade (tools/msxgrade.py; included at the 
 emits bytes in source order); <out>.labels
 the code's labels (for the checks' breakpoints, tools/openmsx_game.tcl).
 
-A test build (--tag N) can also be a cheat build for play tests (robocop2's CHEAT and INVULN): --cheat
+A build can also be a cheat build for play tests (robocop2's CHEAT and INVULN; with --tag N a test build,
+without it the release's cheat ROM, msx/input.asm lab_keys's TAG == 0 path): --cheat
 reads F5 and F4 once a tick (msx/far3.asm x_cheat_keys: F5 ends the map at once, the shutter and the
 next round as at its clear; F4 fills RoboCop's energy), and --invuln (with --cheat) takes no energy
 off at a hit and no life at a death, and the time out kills no more (msx/robocop.asm robo_loss,
@@ -53,7 +54,7 @@ A test build (--tag N) shows "TEST N" in hardware sprites (tag.inc: the text in 
 lightest entry over a bar in its darkest), so that a photo of a real machine tells which build it runs. The image must not hold "OPLL": the MSX Pico+ firmware
 then takes a Konami SCC ROM for an FM-PAC game (robocop2, 2026-10-22).
 
-usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N [--cheat [--invuln]]] [--damage N] [--energy N] [--diff NAME] [--cad MAX,ADAPT,DOWN,ONE[,BOSS4]] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
+usage: mkrom.py <level prefix, e.g. build/conv/stage1> <cols> <asm> <out.rom> [--tag N] [--cheat [--invuln]] [--damage N] [--energy N] [--diff NAME] [--cad MAX,ADAPT,DOWN,ONE[,BOSS4]] [--blob NAME=file ...] [--ram2 asm] [--ramx asm] [--far asm ...] [--snd asm] [--sfx blob] [--blobhi NAME=file ...] [--en2 MAPS] [--m27 MAPS] [--map N=prefix ...] [--lab N]
 (the prefix's .til, .map and .pal come from tools/msxlevel.py; z80asm assembles the code)
 """
 from __future__ import annotations
@@ -555,13 +556,13 @@ def main(argv: list[str]) -> int:
         i = argv.index("--tag")
         tag = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
-    cheat = {"CHEAT": 0, "INVULN": 0}          # a cheat build (a test build only): F5 the next map, F4
+    cheat = {"CHEAT": 0, "INVULN": 0}          # a cheat build (FINAL1: also untagged): F5 the next map, F4
     for opt, name in (("--cheat", "CHEAT"), ("--invuln", "INVULN")):    # his energy; invulnerable
         if opt in argv:
             cheat[name] = 1
             argv = [a for a in argv if a != opt]
-    if (cheat["CHEAT"] and not tag) or (cheat["INVULN"] and not cheat["CHEAT"]):
-        print("--cheat needs --tag (a test build), --invuln needs --cheat", file=sys.stderr)
+    if cheat["INVULN"] and not cheat["CHEAT"]:
+        print("--invuln needs --cheat", file=sys.stderr)
         return 2
     en2_maps = set()                            # the maps whose enemies' pictures come from the blob EN2
     if "--en2" in argv:                         # (st_tab's st_ebank: its first bank; F5a a5): a blob

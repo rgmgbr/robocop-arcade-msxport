@@ -34,8 +34,9 @@ def conditions(path: Path):
 
 
 class CheatTests(unittest.TestCase):
-    def test_mkrom_refuses_a_cheat_out_of_a_test_build(self):
-        for opts in (["--cheat"], ["--invuln"], ["--tag", "5", "--invuln"], ["--cheat", "--invuln"]):
+    def test_mkrom_refuses_an_invuln_without_a_cheat(self):
+        # (FINAL1) --cheat no longer needs --tag: the release's cheat ROM is untagged
+        for opts in (["--invuln"], ["--tag", "5", "--invuln"]):
             with self.subTest(opts=opts):
                 self.assertEqual(mkrom.main(["mkrom.py", "a", "96", "b.asm", "c.rom"] + opts), 2)
 
