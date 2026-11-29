@@ -18,12 +18,10 @@ game.
 - The port started 2026-11-06: plan and milestones in `docs/PORT_PLAN.md`.
   - A lean engine of its own with robocop2's techniques and lessons. robocop2's modules are too
     entangled to lift; self-contained parts come over when needed.
-  - Work files go to build/conv and build/rom. build/msx (iCloud-synced) holds only the files sent
-    to the user.
+  - Work files go to build/conv and build/rom. build/msx holds only the files sent to the user.
 - GitHub: rgmgbr/robocop-arcade-msxport, private (the user's decision, 2026-11-06). Making it
   public is the user's call.
-  - Commit and push each finished step.
-  - The remote is HTTPS: SSH is not set up for rgmgbr here.
+  - Commit each finished step.
   - This repository is separate from robocop2's: never mix them.
 
 ## The original
