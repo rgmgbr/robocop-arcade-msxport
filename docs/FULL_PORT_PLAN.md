@@ -10828,3 +10828,8 @@ Hard of 2026-11-14.
   under the 90 % rule: MAG stays 0. MAG3's cheaper redraw not built (I: about 88 %). The cheat build's F5/F4 go through
   FAR19 (MAG 2's cheat build had outgrown the fixed code). Open for the user: the arcade's magnets on the turbo R at
   about 84 % of the pace, once every picture is exact?
+- **TB142 (V; test142 SENT 2026-11-29 ~05:15, replaces test141; report build/archive/m2/tb/tb142.md; ref_int23 merged
+  cc2b70b):** product a9c29f3c..., cheat 0bfc72cc.... Gate vs ref_int22: 19 PASS, 3 FAIL (timing partings); ref_int23
+  saved with the cage block's gate line, gate2 22 PASS. r9 to the ending: Expert 1050/1051 (d0416, FIX38's cage class),
+  HB-F1XDJ 993/993, FS-A1FX turbo 1161/1161 (the right edge gone); r8 587/587; the escadas course 147/147; the shutter
+  as test141's. Pace as test141 (within 0.3 %; mapa 1 +1 %).
