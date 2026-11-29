@@ -10841,3 +10841,10 @@ Hard of 2026-11-14.
   Cost: the Expert's map 7 +2.3 % a tick (78.7 -> 80.5 ms). SPD1: 3 timing partings at VDP-job bytes (the cage's union
   LVD+5-+9 on map 7, the intended change; FF_END on map 6), to be named in gates_logic.txt at the next gate. Open: mapa
   8's $2D lob; map 6's same cage class (cg_rowp is map 7 only).
+- **FIX45 (V; merged; report build/archive/m2/tb/fix45.md):** mapa 8's type-7 lob (REA $0718) is drawn as the arcade's red
+  ball (bud_far.asm, FAR18 +42 B); checkframe's new LOB AS STREAK. r8 to the fight on the Expert 769/769 exact (main: 157
+  dumps with the lob as a streak); r8's ticks in 1000 s -0.2 %. Map 6's cages never cut (cg_rowp stays map 7's). FIX44's
+  partings named in gates_logic.txt (the cage job's union +5-+9 and +20/+21; FF_Q). SPD1 0 FAIL; r9 exact (Expert
+  1034/1034, FS-A1FX turbo 1175/1175). Gate vs ref_int23: 20 PASS, 2 FAIL: x_m5's speed rows after a timing parting at
+  127.0 s (its log is main's to there; map 5 runs the old path), accepted as timing. Open: map 5's boss lob (b5_lob,
+  type 7) is still a streak: FIX46.
