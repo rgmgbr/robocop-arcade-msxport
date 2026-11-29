@@ -10962,3 +10962,8 @@ Hard of 2026-11-14.
   - **S's next lead:** an MG_JOB fed by feed_step during the tick, so the VDP draws beside the logic.
   - **The preview:** S's cheat ROM was sent to the user to judge by eye
     (build/msx/ROBOCOP_ARCADE_magnets_S_preview_cheat.ROM).
+- **R1 PASS7 (V; branch rend1 3d25cc3 in SP/rca-spd, not merged; report build/archive/m2/pace/r1.md): B ends by its stop
+  rule.** Map 7's cages once a picture: Expert mapa 9 63.2 -> 61.3 ms a tick (+3.2 %), r9 -4.6 against OPEN1 (+6.1 %).
+  But the ridden cage's check (P3) fails on r9, with and without FENCE: a cage's job takes 4-14 VBLs, 92 % of the show's
+  waits expire, and the cage lags up to 16 lines behind its lift. Logic fine (L3 740/740 with the fighters' bytes masked).
+  Per rend1_plan.md section 7, B ends; the release goes from main (option A).
