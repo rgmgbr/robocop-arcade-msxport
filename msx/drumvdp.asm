@@ -42,12 +42,15 @@ bk_tick_d:                      ; (j_bk_tick5: et_w0's bk_tick_w) the mover's ti
         call bk_tick            ; (msx/liftvdp.asm: no deeper than the drum's), then the drum's
         call lv_tick
         call pm_tick            ; (F7t3b: map 4's presses, msx/pressvdp.asm)
-        call mg_late5           ; (F7t1f: map 4's magnets, msx/magvdp.asm in FAR14)
         call sb_tickf           ; (F8b: map 3's slabs, msx/far17.asm)
         if RBV
         call rb_tickf           ; (F10f2: map 5's dome robots, msx/far23.asm)
         endif
-        jr df_tick
+        call df_tick            ; (MAG8) the drum's job before the magnets' want: a moving magnet wants a job every
+        jp mg_late5             ; tick, and taken first it left ed_job busy at df_tick every tick, so a shot drum's
+                                ; picture stood at its first box for 35 ticks, its own cells waiting under it
+                                ; (UX1a's course, the FS-A1GT, MAG 2); then F7t1f's magnets (msx/magvdp.asm, FAR14),
+                                ; whose hold (x_mv_hold) feeds the drum's job and draws them before the picture
         if RBV
 rb_tickf:                       ; (F10f2) map 5: the dome robots' ticks in their blocks (msx/far23.asm x_rb_tick)
         if M6_ON

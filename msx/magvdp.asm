@@ -146,6 +146,33 @@ mh_feed:
         jr mh_out
 mh_end:
         pop bc
+        ld b,24                 ; (MAG8) a solid's redraw under way (msx/solids.asm x_sd_feed, cr_jk) goes on now, before
+mhe1:                           ; the picture, while it steps: a cell that waited for a magnet's job (x_mv_meet) tries
+        ld a,(cr_jk)            ; again at once, not at the next VBL (sd_wv). e_r4 on the FS-A1GT (MAG 2): a blinking
+        or a                    ; pickup under magnet 0 shown with 1 of its 2 cells new at t486. It stops when the redraw
+        jr z,mh_out             ; is done, makes no step (a cell under a picture: it waits as before) or after 24 feeds
+        push bc
+mhe2:
+        call vdp_busy
+        rrca
+        jr c,mhe2
+        ld hl,(cr_jc)           ; (cr_jc, cr_js: its place)
+        push hl
+        ld a,(vbl_count)
+        dec a
+        ld (sd_wv),a
+        ld hl,feed_step
+        call fx_keep
+        pop de
+        pop bc
+        ld a,(cr_jk)
+        or a
+        jr z,mh_out
+        ld hl,(cr_jc)
+        or a
+        sbc hl,de
+        jr z,mh_out
+        djnz mhe1
 mh_out:
         pop iy
         pop ix
@@ -683,11 +710,16 @@ mv_go:                          ; B = the magnet (mv_scan's): its job, unless so
         ld (LVD+17),a
         ld a,(DF_ANY)           ; (MAG7) the flying drum is no obstacle: the bands draw it under the magnet (mv_dst)
         push af
-        xor a
+        ld a,(ED_PH+2)          ; (MAG8) nor the crates' explosion (bm_on): the bands draw its picture over the magnet
+        push af                 ; (mv_bxp); MAG7's order left magnet 0 drawn 32-96 px off its y for 14 ticks under one
+        xor a                   ; (UX1a's course, the FS-A1GT, MAG 2, once the drum ran first)
         ld (DF_ANY),a
+        ld (ED_PH+2),a
         ld a,FAR5_BANK
         ld hl,lv_obst5
         call fx_far
+        pop af
+        ld (ED_PH+2),a
         pop af
         ld (DF_ANY),a
         ld a,(LVD+16)
@@ -1769,6 +1801,129 @@ mdo_n2:
 mdo_no:
         or a
         ret
+
+mv_bov:                         ; (MAG8) mv_dov's test for the crates' explosion's picture on the pages (msx/boom.asm: ED_PH 0,
+        ld a,(ED_PH)            ; bm_on 2-3, bm_df its picture, its box bm_x, bm_y, BM_W x BM_H): C (carry) when it meets
+        or a                    ; the row's band; B, D, E, H, L as mv_dov's, C its column in its picture and cache
+        jp nz,mbo_no
+        ld a,(ED_PH+2)
+        cp 2
+        jp c,mbo_no
+        cp 4
+        jp nc,mbo_no
+        ld a,(ED_PH+9)
+        or a
+        jp z,mbo_no
+        ld hl,(ED_PH+3)
+        ld e,(ix+MG_X)
+        ld d,(ix+MG_X+1)
+        ex de,hl
+        ld bc,-279
+        add hl,bc               ; (column C - 1's map x: the band's x 0)
+        ex de,hl
+        or a
+        sbc hl,de
+        ld bc,64
+        add hl,bc               ; (HL: the box's x in the band + 64)
+        ld a,h
+        or a
+        jp nz,mbo_no
+        ld a,l
+        cp 64+48
+        jp nc,mbo_no
+        ld c,a                  ; C = its x + 64
+        ld a,BM_W
+        add a,c
+        ld b,a                  ; B = past its last + 64
+        push bc
+        call mv_se              ; (D, E: the band's x)
+        pop bc
+        ld a,d
+        add a,64
+        cp c
+        jr nc,mbo1
+        ld a,c
+mbo1:
+        ld h,a                  ; H = the part's first x + 64
+        ld a,e
+        add a,64
+        cp b
+        jr c,mbo2
+        ld a,b
+mbo2:
+        sub h
+        jp c,mbo_no
+        jp z,mbo_no
+        ld l,a
+        ld a,h
+        sub c
+        ld c,a                  ; C = its column in its picture and cache
+        ld a,h
+        add a,PM_SX-64
+        ld b,a                  ; B = its scratch x
+        ld h,l                  ; H = its width
+        push bc
+        push hl
+        call mv_row             ; (the band's first page line: the map's line mod 256)
+        rlca
+        rlca
+        rlca
+        rlca
+        and 0F0h
+        ld b,a
+        call mv_e0
+        add a,b
+        ld b,a
+        call mv_n
+        ld c,a                  ; B = the band's first page line, C = its lines
+        ld a,(ED_PH+5)
+        ld e,a
+        ld a,b
+        sub e
+        cp BM_H
+        jr nc,mbo3
+        ld e,a                  ; (the band begins in the box: E = the box's row there)
+        ld d,0
+        ld a,BM_H
+        sub e
+        cp c
+        jr c,mbo4
+        ld a,c
+        jr mbo4
+mbo3:
+        ld a,e
+        sub b
+        cp c
+        jr nc,mbo_n2            ; (the box begins past the band)
+        ld d,a                  ; D = the band's line there, E = the box's row 0
+        ld a,c
+        sub d
+        cp BM_H
+        jr c,mbo3a
+        ld a,BM_H
+mbo3a:
+        ld e,0
+mbo4:
+        pop hl
+        ld l,a                  ; L = its lines
+        pop bc
+        push hl
+        call mv_sb
+        ld h,a
+        call mv_e0
+        add a,h
+        add a,d
+        add a,PM_SY&255
+        ld d,a                  ; D = its scratch line
+        pop hl
+        scf
+        ret
+mbo_n2:
+        pop hl
+        pop bc
+mbo_no:
+        or a
+        ret
 mv_ch1:                         ; 1: the chain (F7t1g: one part, the cell's rows the band's lines; UX1a, MG_SLIDE: its
         call mv_dch             ; first part, the cell from its row D on, as F7t1f's)
         jp nc,mv_next2
@@ -1827,14 +1982,17 @@ mv_chc:                         ; A = the cell's row, H = the band's line, C = l
         endif
         ld a,98h                ; (LMMM TIMP)
         jp mv_iss
-mv_mag:                         ; 3: the magnet (its lines d - 15 to d)
+mv_mag:                         ; 3: the magnet (its lines d - 15 to d); (MAG8) MGJ+5 1-2: the explosion over it (mv_bxp)
+        ld a,(MGJ+5)
+        or a
+        jp nz,mv_bxp
         call mv_d
         ld a,h
         or a
-        jp nz,mv_next
+        jp nz,mv_bx0
         ld a,l
         cp 31
-        jp nc,mv_next
+        jp nc,mv_bx0
         ld c,a
         sub 15
         jr nc,mvm1
@@ -1848,7 +2006,7 @@ mvm1:
 mvm2:
         ld d,a
         call mv_cut             ; (C kept: d)
-        jp nc,mv_next
+        jp nc,mv_bx0
         ld a,b
         ld (cmd_p+10),a
         ld a,e
@@ -1867,8 +2025,66 @@ mvm2:
         ld (cmd_p+6),a
         ld a,32
         ld (cmd_p+8),a
-        call mv_next
+        call mv_bx1             ; (MAG8: the explosion's part at the next call)
         ld a,98h
+        jp mv_iss
+mv_bx1:                         ; (MAG8) the magnet's command issued: the explosion's part at the next call
+        ld a,1
+        ld (MGJ+5),a
+        ret
+mv_bx0:                         ; (MAG8) no magnet's lines in the band: the explosion's part at once
+        call mv_bx1
+mv_bxp:                         ; (MAG8) where the crates' explosion's picture drawn meets the band (mv_bov), as the
+        call mv_bov             ; arcade's (explosion_spawn's list 4, the front, over the magnet's): MGJ+5 1, the band's
+        jp nc,mv_next           ; part (tiles, drum, chain, magnet) into its cache (LMMM: the cache never keeps its own
+        ld a,h                  ; pixels, and its next picture and its end put back the magnet as drawn now); 2, its
+        ld (cmd_p+8),a          ; picture over the band (LMMM TIMP); then the copies (steps 4, 5)
+        ld a,l
+        ld (cmd_p+10),a
+        ld a,(MGJ+5)
+        cp 2
+        jr nc,mbx2
+        inc a
+        ld (MGJ+5),a
+        ld a,b
+        ld (cmd_p),a
+        ld a,d
+        ld (cmd_p+2),a
+        ld a,PM_SY/256
+        ld (cmd_p+3),a
+        ld a,c
+        add a,BM_CX
+        ld (cmd_p+4),a
+        ld a,e
+        add a,BM_Y&255
+        ld (cmd_p+6),a
+        ld a,BM_Y/256
+        ld (cmd_p+7),a
+        ld a,90h                ; (LMMM)
+        jp mv_isd
+mbx2:
+        ld a,(ED_PH+9)          ; (its picture's x: (bm_df - 1) BM_W)
+        ld h,a
+        xor a
+mbx3:
+        dec h
+        jr z,mbx4
+        add a,BM_W
+        jr mbx3
+mbx4:
+        add a,c
+        ld (cmd_p),a
+        ld a,e
+        add a,BM_Y&255
+        ld (cmd_p+2),a
+        ld a,BM_Y/256
+        ld (cmd_p+3),a
+        ld a,b
+        ld (cmd_p+4),a
+        ld a,d
+        ld (cmd_p+6),a
+        call mv_next
+        ld a,98h                ; (LMMM TIMP)
         jp mv_iss
 mv_iss:                         ; A = the command: cmd_p's other bytes (SY's set), then issued
         push af
