@@ -10867,3 +10867,8 @@ Hard of 2026-11-14.
   bomb "left out" while the up-high slot (the jet-pack trooper) holds patterns 41-44 still shows its planes, as a black and
   white ring or a red ball with a red fan: bb_place hides it by colour rows that are not transparent; (B, the checker) the
   bomb's burst at the fight's start is placed at x 5632 (BF_X not written for a burst begun in the walk). FIX48 fixes both.
+- **FIX48 (V; merged afe6e1d; report build/archive/m2/tb/fix48.md):** mapa 7's left-out bomb ball: in a split picture, pass
+  B saw pass A's left-out bit and wrote no colour rows, so the ball's planes showed with the trooper's patterns; bb_hide
+  (FAR18 +158 B) puts a left-out ball's rows at hide_y in both tables (maps 5-7). checkframe takes the fight's burst anchor
+  from BF_X's label (the game was right). e_r5j every tick 680-830: 151/151 exact on the Expert, the HB-F1XDJ and the
+  FS-A1GT (test143: 93/141 on the Expert); lob5 234/234, r8 775/775, r9 1037/1037; the gate vs ref_int24 22 PASS. Next: TB144.
