@@ -352,23 +352,135 @@ mus_adv:
         ld a,(mus_min)          ; (M1: a record read sets its voice's bit in mus_chg only when it changes a field)
         ld c,a                  ; C = the ticks since the last walk
         ld e,0FFh               ; (M1, SPD3) E = the next walk's span: the least of the ticks left, found below
-        ld hl,mus_v+MV_LEFT     ; HL -> each voice's MV_LEFT in turn (83 T a voice against 112 with IX)
-        ld b,8
-ma1:
+        ld hl,mus_v+MV_LEFT     ; (PERF1 SND) the walk unrolled: H stays (the voices in one page), L set a voice;
+                                ; a record ended: IX the voice, mv_rec (B, C, DE kept), its new ticks back in A
         ld a,(hl)
         or a
-        jr z,ma2                ; (no record: left alone, as before)
+        jr z,ma0n                ; (no record: left alone, as before)
         sub c
         ld (hl),a
-        call z,ma_rec           ; (its record ended: the next one read, A = its ticks)
+        jr nz,ma0c
+        ld ix,mus_v+0*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+0*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma0c:
         cp e
-        jr nc,ma2
+        jr nc,ma0n
         ld e,a
-ma2:
-        ld a,l
-        add a,MV_SIZE
-        ld l,a
-        djnz ma1
+ma0n:
+        ld l,(mus_v+1*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma1n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma1c
+        ld ix,mus_v+1*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+1*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma1c:
+        cp e
+        jr nc,ma1n
+        ld e,a
+ma1n:
+        ld l,(mus_v+2*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma2n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma2c
+        ld ix,mus_v+2*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+2*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma2c:
+        cp e
+        jr nc,ma2n
+        ld e,a
+ma2n:
+        ld l,(mus_v+3*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma3n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma3c
+        ld ix,mus_v+3*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+3*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma3c:
+        cp e
+        jr nc,ma3n
+        ld e,a
+ma3n:
+        ld l,(mus_v+4*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma4n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma4c
+        ld ix,mus_v+4*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+4*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma4c:
+        cp e
+        jr nc,ma4n
+        ld e,a
+ma4n:
+        ld l,(mus_v+5*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma5n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma5c
+        ld ix,mus_v+5*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+5*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma5c:
+        cp e
+        jr nc,ma5n
+        ld e,a
+ma5n:
+        ld l,(mus_v+6*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma6n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma6c
+        ld ix,mus_v+6*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+6*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma6c:
+        cp e
+        jr nc,ma6n
+        ld e,a
+ma6n:
+        ld l,(mus_v+7*MV_SIZE+MV_LEFT)&255
+        ld a,(hl)
+        or a
+        jr z,ma7n                ; (no record: left alone, as before)
+        sub c
+        ld (hl),a
+        jr nz,ma7c
+        ld ix,mus_v+7*MV_SIZE
+        call mv_rec
+        ld hl,mus_v+7*MV_SIZE+MV_LEFT
+        ld a,(hl)
+ma7c:
+        cp e
+        jr nc,ma7n
+        ld e,a
+ma7n:
         ld a,e
         ld (mus_cd),a
         ld (mus_min),a
@@ -376,20 +488,7 @@ ma2:
         if (((mus_v+MV_LEFT)&255)+7*MV_SIZE)/256
         error "msx/sound.asm: mus_v's voices cross a page (mus_adv's walk adds to L only)"
         endif
-ma_rec:                         ; HL -> a voice's MV_LEFT: its next record (mv_rec); A = its ticks; B, C, DE, HL kept
-        push hl
-        push de
-        dec hl
-        dec hl
-        dec hl                  ; (MV_LEFT 3: the voice)
-        push hl
-        pop ix
-        call mv_rec             ; (B, C kept)
-        pop de
-        pop hl
-        ld a,(hl)
-        ret
-mv_rec:                         ; (B kept)
+mv_rec:                         ; (B, C, DE kept)
         push bc
         ld a,(ix+MV_BANK)
         call map_sa
@@ -444,7 +543,9 @@ mr5:
         ret
 rd:                             ; A = (HL), HL on (past B7FFh: A000h of the next bank; tools/msxmusic.py
         ld a,(hl)               ; PAGE: the MSX Pico+ shows the SCC at B800h-BFFFh too, 3Fh at 9000h)
-        inc hl
+        inc l                   ; (PERF1 SND) H looked at only when L wraps: HL is in A000h-B7FFh here
+        ret nz
+        inc h
         bit 3,h                 ; (HL A000h-BFFFh: B8h-BFh have bits 3 and 4 set)
         ret z
         bit 4,h
@@ -492,20 +593,88 @@ mus_out:
         or a
         ret z
         ld (hl),0
-        ld b,a                  ; B = the voices left (bit 0 the next one)
-        ld ix,mus_v
-mout1:
+        ld b,a                  ; B = the voices left (bit 0 the next one); (PERF1 SND) unrolled: srl's Z says
+                                ; none left after this one
         srl b
-        jr nc,mout2
+        jr nc,mo0n
+        ld ix,mus_v+0*MV_SIZE
         ld a,(ix+MV_CHG)
         or a
         call nz,mo_voice        ; (B kept)
-mout2:
-        ld de,MV_SIZE
-        add ix,de
         inc b
         dec b
-        jr nz,mout1
+mo0n:
+        ret z
+        srl b
+        jr nc,mo1n
+        ld ix,mus_v+1*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo1n:
+        ret z
+        srl b
+        jr nc,mo2n
+        ld ix,mus_v+2*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo2n:
+        ret z
+        srl b
+        jr nc,mo3n
+        ld ix,mus_v+3*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo3n:
+        ret z
+        srl b
+        jr nc,mo4n
+        ld ix,mus_v+4*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo4n:
+        ret z
+        srl b
+        jr nc,mo5n
+        ld ix,mus_v+5*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo5n:
+        ret z
+        srl b
+        jr nc,mo6n
+        ld ix,mus_v+6*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo6n:
+        ret z
+        srl b
+        jr nc,mo7n
+        ld ix,mus_v+7*MV_SIZE
+        ld a,(ix+MV_CHG)
+        or a
+        call nz,mo_voice        ; (B kept)
+        inc b
+        dec b
+mo7n:
+        ret z
         ret
 mo_voice:                       ; A = its changes (B kept)
         push bc
@@ -516,25 +685,21 @@ mo_voice:                       ; A = its changes (B kept)
         ld a,(ix+MV_KIND)
         or a
         jr nz,mo_psg
-        ld a,e                  ; the SCC: a channel the effects hold is left to them (they give its
-        call ch_bit             ; voice everything again when they let it go)
-        ld hl,pcm_own
+        ld hl,cb_tab            ; the SCC: a channel the effects hold is left to them (they give its
+        add hl,de               ; voice everything again when they let it go); (PERF1 SND) its bit from
+        ld a,(pcm_own)          ; cb_tab (ch_bit's loop took 96-164 T)
         and (hl)
         jr nz,mo_x
         bit 2,c
-        call nz,mo_wave
-        bit 1,c
-        jr z,mos1
-        push bc
-        ld c,(ix+MV_PER)
-        ld b,(ix+MV_PER+1)
-        call scc_per
-        pop bc
-mos1:
-        bit 0,c
-        jr z,mo_x
-        call mo_vol
-        call scc_vol
+        call nz,mo_wave         ; (C, DE kept)
+        ld hl,mo_sccj           ; (PERF1 SND) then the period (low, high) and the volume, stored through (nn)
+        add hl,de               ; as scc_per and scc_vol do, by channel E's own code
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        jp (hl)
 mo_x:
         pop bc
         ret
@@ -639,6 +804,84 @@ mop_v:
         if 1-SCCFX_ON
         jr mo_x
         endif
+
+cb_tab: db 1,2,4,8,16              ; (PERF1 SND) ch_bit's values, channel 0-4
+mo_sccj: dw mo_s0, mo_s1, mo_s2, mo_s3, mo_s4
+mo_s0:                          ; (C: bit 1 the period, bit 0 the volume; BC on the stack)
+        bit 1,c
+        jr z,mo_s0v
+        ld a,(ix+MV_PER)
+        ld (SCC_FREQ+0),a
+        ld a,(ix+MV_PER+1)
+        ld (SCC_FREQ+1),a
+mo_s0v:
+        bit 0,c
+        jr z,mo_s0x
+        call mo_vol
+        ld (SCC_VOL+0),a
+mo_s0x:
+        pop bc
+        ret
+mo_s1:                          ; (C: bit 1 the period, bit 0 the volume; BC on the stack)
+        bit 1,c
+        jr z,mo_s1v
+        ld a,(ix+MV_PER)
+        ld (SCC_FREQ+2),a
+        ld a,(ix+MV_PER+1)
+        ld (SCC_FREQ+3),a
+mo_s1v:
+        bit 0,c
+        jr z,mo_s1x
+        call mo_vol
+        ld (SCC_VOL+1),a
+mo_s1x:
+        pop bc
+        ret
+mo_s2:                          ; (C: bit 1 the period, bit 0 the volume; BC on the stack)
+        bit 1,c
+        jr z,mo_s2v
+        ld a,(ix+MV_PER)
+        ld (SCC_FREQ+4),a
+        ld a,(ix+MV_PER+1)
+        ld (SCC_FREQ+5),a
+mo_s2v:
+        bit 0,c
+        jr z,mo_s2x
+        call mo_vol
+        ld (SCC_VOL+2),a
+mo_s2x:
+        pop bc
+        ret
+mo_s3:                          ; (C: bit 1 the period, bit 0 the volume; BC on the stack)
+        bit 1,c
+        jr z,mo_s3v
+        ld a,(ix+MV_PER)
+        ld (SCC_FREQ+6),a
+        ld a,(ix+MV_PER+1)
+        ld (SCC_FREQ+7),a
+mo_s3v:
+        bit 0,c
+        jr z,mo_s3x
+        call mo_vol
+        ld (SCC_VOL+3),a
+mo_s3x:
+        pop bc
+        ret
+mo_s4:                          ; (C: bit 1 the period, bit 0 the volume; BC on the stack)
+        bit 1,c
+        jr z,mo_s4v
+        ld a,(ix+MV_PER)
+        ld (SCC_FREQ+8),a
+        ld a,(ix+MV_PER+1)
+        ld (SCC_FREQ+9),a
+mo_s4v:
+        bit 0,c
+        jr z,mo_s4x
+        call mo_vol
+        ld (SCC_VOL+4),a
+mo_s4x:
+        pop bc
+        ret
 
 map_sa:                         ; (the music) A at A000h, sh_a too: the music runs with interrupts on and
         ld (sh_a),a             ; the effects' line interrupt maps the shadows back

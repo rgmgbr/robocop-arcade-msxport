@@ -11,11 +11,15 @@ affiliated with or endorsed by them.
 
 | File | Size | SHA-256 |
 |---|---|---|
-| **[PLACEHOLDER: the ROM's file name]** | 2,097,152 bytes (2 MiB) | **[PLACEHOLDER: SHA-256]** |
-| **[PLACEHOLDER: any other file of the release, or delete this row]** | | **[PLACEHOLDER: SHA-256]** |
+| ROBOCOP_ARCADE_v1.0.0.ROM | 2,097,152 bytes (2 MiB) | 8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e |
+| ROBOCOP_ARCADE_v1.0.0_cheat.ROM (an extra file) | 2,097,152 bytes (2 MiB) | 0b6894882dc33a3a40e62b9fb1901e57da5658ba1c74c9c6d5b74f023e04f352 |
+
+The cheat ROM is the same game for testing: F5 ends the map (or the bonus round), F4 fills RoboCop's
+energy, RoboCop takes no damage and loses no life; F3 held with F5 goes to the ending. Play the first
+file for the game itself.
 
 Built from **[PLACEHOLDER: the commit]** with `make rom` and its defaults (MAG=2: round
-4's moving magnets on the turbo R) (README.md, "Building the ROM from your own arcade set").
+4's moving magnets on the turbo R); the cheat ROM with `make rom CHEAT=1 INVULN=1` (README.md, "Building the ROM from your own arcade set").
 
 ## Requirements
 
@@ -58,11 +62,11 @@ Game steps a second over the same recorded courses (the arcade runs 28.7):
 
 | Round | MSX2 (Gradiente Expert 2.0) | MSX2+ (Sony HB-F1XDJ) | turbo R (Panasonic FS-A1GT) |
 |---|---|---|---|
-| 1 | 16.4 | 19.5 | 29.2 |
-| 4 | 26.0 | 25.6 | 27.9 (29.9 without the magnets) |
-| 5 | 16.4 | 18.0 | 28.6 |
-| 8 | 14.6 | 15.7 | 26.9 |
-| 9 | 15.8 | 15.9 | 28.4 |
+| 1 | 16.6 | 19.8 | 29.3 |
+| 4 | 26.2 | 25.9 | 28.0 (29.9 without the magnets) |
+| 5 | 16.5 | 18.3 | 28.5 |
+| 8 | 14.7 | 15.8 | 26.9 |
+| 9 | 16.1 | 16.0 | 28.7 |
 
 - The Panasonic FS-A1FX (MSX2+) with its Z80 turbo: 21.5 steps a second on round 8 and 22.1 on
   round 9.
