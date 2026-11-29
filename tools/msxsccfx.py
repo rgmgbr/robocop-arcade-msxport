@@ -88,6 +88,13 @@ ROWS = 0x50
 HEADER = 3 + 4 * ROWS
 GUN_LEVEL = {0x07: 2.0, 0x18: 0.0, 0x09: 0.0, 0x04: 0.0}   # his shots' rows at the SCC's full (drive)
 ROW_CMD = {0x04: 0x0A}                  # row 04h plays $0A (weapon 3) at his shots' level
+# (VOL1, 2026-11-29) The user, on test147: RoboCop's guns sounded too loud on the MSX2 and the MSX2+. Measured against the
+# arcade (MAME's round 1, each weapon's shots over the stage's tune: the shot's RMS over its length against the music's
+# RMS just before; test147's chip writes on the Expert, rendered: build/archive/m2/vol1.md), weapons 1-3 were over the
+# arcade's balance by these dB: weapon 1 ($18) 1.9, weapon 2 ($09) 1.8, weapon 3 (row 04h) 6.0. Weapon 0 ($07) was 7.1 dB
+# under it and is left as it was. gun_gain lowers each row by its dB once the blob is built: its SCC waveforms scaled, its
+# PSG levels taken down; the streams' records and lengths, the other rows and the turbo R's PCM stay as they were.
+GUN_DB = {0x18: -1.9, 0x09: -1.8, 0x04: -6.0}
 # OKI samples that are not voices: synthesized like the YM2203's effects (the others stay PCM). Decided
 # from the voiced share printed for every OKI command (sccfx.txt) and what the game plays them for.
 OKI_SYNTH = {0x3F, 0x40}
@@ -659,6 +666,41 @@ def build_blob(fxs: dict[int, Effect]) -> tuple[bytes, np.ndarray]:
     return blob, np.frombuffer(b"".join(table), np.int8).reshape(-1, WAVE_LEN) if table else np.zeros((0, 32))
 
 
+def gun_gain(blob: bytes, fxs: dict[int, Effect]) -> bytes:
+    """GUN_DB: each gun row's sound lowered by its dB in the built blob. Its waveforms (its own: checked) are scaled from
+    their unquantized shapes, and each PSG record's level is the AY level nearest the old one's lowered; no record is
+    added, merged or dropped, so every offset, every other row's bytes and each effect's length stay as they were."""
+    b = bytearray(blob)
+    tab, nw = b[0] | b[1] << 8, b[2]
+    entries = [bytes(b[tab + 32 * i:tab + 32 * i + 32]) for i in range(nw)]
+    users: dict[int, set] = {}
+    for row, e in fxs.items():
+        for v, _, w in e.gscc:
+            if v:                                   # (a silent tick's number means nothing)
+                users.setdefault(w, set()).add(row)
+    for row, gdb in sorted(GUN_DB.items()):
+        e = fxs.get(row)
+        if e is None:
+            continue
+        g = 10 ** (gdb / 20)
+        amp = max(8, int(round(127 * e.scale)))
+        for k, w in enumerate(e.waves):
+            gid = entries.index(e.qwaves[k].tobytes())
+            assert users.get(gid, {row}) == {row}, f"row {row:02X}: waveform {gid} is shared"
+            q = np.clip(np.round(w * amp * g), -127, 127).astype(np.int8)
+            b[tab + 32 * gid:tab + 32 * gid + 32] = q.tobytes()
+            e.qwaves[k] = q
+        f = {lv: (nearest_ay(AY_VOL[lv] * g) if lv else 0) for lv in range(16)}
+        po = b[5 + 4 * row] | b[6 + 4 * row] << 8
+        while po and b[po]:
+            ctl = b[po + 1]
+            if ctl & 0x20:
+                b[po + 1] = (ctl & 0xF0) | f[ctl & 15]
+            po += 3 if ctl & 0x80 else 2
+        e.psg = [(f[lv], npd) for lv, npd in e.psg]
+    return bytes(b)
+
+
 def check_blob(blob: bytes, fxs: dict[int, Effect]) -> int:
     """Decodes every row of the blob on its own and compares it with the states meant; returns the
     ticks that differ."""
@@ -837,6 +879,8 @@ def main() -> int:
         e.levels(ntab)
         fxs[row] = e
     blob, table = build_blob(fxs)
+    blob = gun_gain(blob, fxs)
+    table = np.frombuffer(blob[blob[0] | blob[1] << 8:], np.int8).reshape(-1, WAVE_LEN) if len(table) else table
     bad = check_blob(blob, fxs)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "sccfx.bin").write_bytes(blob)
