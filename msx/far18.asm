@@ -31,8 +31,9 @@ j_hprep18:   jp x_hprep         ; (FIX27, msx/field.asm en_prep_h) slot 1's kill
 j_omst18:    jp x_omst          ; (FIX49, msx/omirror.asm) ED-209's job's steps 20-23 (msx/ed209.asm ej20)
 j_omsp18:    jp x_omsp          ;   an enemy's virtual slot (msx/cold_far.asm x_en_spawn)
 j_omtk18:    jp x_omtk          ;   the tick's (msx/far16.asm x_edt16)
-        if (j_omst18-omst18) | (j_omsp18-omsp18) | (j_omtk18-omtk18)
-        error "msx/far18.asm: j_omst18 .. j_omtk18 are not msx/equ.inc's"
+j_enem18:    jp x_en_emit       ; (PERF1, msx/robosprites.asm en_emit) the enemies' rows (msx/enrows_far.asm)
+        if (j_omst18-omst18) | (j_omsp18-omsp18) | (j_omtk18-omtk18) | (j_enem18-enem18)
+        error "msx/far18.asm: j_omst18 .. j_enem18 are not msx/equ.inc's"
         endif
 ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/far5.asm's)
         include "gren_ram.inc"  ; (gn_copy's state, msx/gren.asm's: m1far.asm's fo_gmeet)
@@ -43,3 +44,5 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/fa
         include "field_tab.inc" ; (INT9: fld_tab, the play-field objects' atlas table, 168 bytes, out of the fixed
                                 ; code: its only reader is fo_ent, in this bank, and msx/fieldnb.asm reads (IY) right
                                 ; after fo_ent18 with this bank still mapped)
+        include "enrows_far.asm" ; (PERF1) en_emit's rows, out of the fixed code (msx/budget.asm's en_rows);
+                                ; last, so that the bank's other code keeps its addresses

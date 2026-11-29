@@ -374,6 +374,7 @@ pv_col4:   equ FAR_AT+24       ;   FIX23: the V9938's new column built, the pict
 omst18:    equ FAR_AT+45       ; (FIX49) msx/far18.asm's msx/omirror.asm: ED-209's job's steps 20-23, an enemy's
 omsp18:    equ FAR_AT+48       ;   spawn's virtual slot (msx/cold_far.asm x_en_spawn), the tick's (msx/far16.asm x_edt16)
 omtk18:    equ FAR_AT+51
+enem18:    equ FAR_AT+54       ; (PERF1) msx/far18.asm's msx/enrows_far.asm: robo_sprites' en_emit (the enemies' rows)
 bud18:     equ FAR_AT          ; msx/far18.asm's (FAR18_BANK, ROOM1): cf2's sprite budget's lines and the projectiles'
 pjr18:     equ FAR_AT+3        ;   tiers (budget), their rows and colour rows (robo_sprites: msx/bud_far.asm, FAR4's
 pjc18:     equ FAR_AT+6        ;   until ROOM1), cf4b's cuts after all
