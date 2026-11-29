@@ -13,6 +13,10 @@ j_pm_bmr16:  jp x_pm_bmr16      ; (F7t3e) the crates' explosion's job step back 
 j_edt16:     jp x_edt16         ; (F7t3g) msx/ed209.asm x_ed_tick's first steps (below)
 j_pm_bmo16:  jp x_pm_bmo16      ; (F7t3h) the explosion's picture over a press's band: C, cmd_p's LMMM set (msx/press16.asm)
 j_bmq16:     jp x_bmq16         ; (F7t3h) msx/boom.asm bm_tick: may a request be taken now (below)
+j_edv16:     jp ed_voice        ; (FIX49) msx/ed209.asm ed_fight's voice, moved here for FAR's room
+        if j_edv16-edv16
+        error "msx/far16.asm: j_edv16 is not msx/equ.inc's edv16"
+        endif
         include "press_ram.inc"
         include "press16.asm"
 
@@ -122,6 +126,9 @@ bq_no:
         or a
         ret
 x_edt16:                        ; (F7t3g, from msx/ed209.asm x_ed_tick, every map, every tick) a hostage's death's shake
+        ld a,FAR18_BANK         ; (FIX49) map 1's slot mirror and a cut gunman's redraw (msx/omirror.asm x_omtk)
+        ld hl,omtk18
+        call fx_far
         ld hl,shk_t             ; counts its ticks (msx/cold_far.asm x_shk_sat, F5's b2); the round's first tick is
         ld a,(hl)               ; over: the objects, run once in it, wait for his gun's draw from the next (maps 2-7:
         or a                    ; msx/enemies.asm en_wait, msx/gameinit_far.asm robo_init)
@@ -240,3 +247,63 @@ pml_rect:                       ; HL -> rows of C bytes, B rows, DE = the VRAM a
         if $ > 0B800h
         error "msx/far16.asm: code at B800h on (the MSX Pico+ rule)"
         endif
+
+; --- (FIX49) msx/ed209.asm's ed_voice, moved here for FAR's room: its voice ($B9DE's), every 16 ticks
+ed_voice:
+        ld hl,ed_vc
+        inc (hl)
+        ld a,(hl)
+        and 15
+        ret nz
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld l,a                  ; L = the step
+        ld a,(b_step)           ; the full cells: the first while any energy is left, the next ones
+        ld c,a                  ; while a cell's worth is (B)
+        ld b,0
+        ld a,(tc_slot+15)      ; (ex_hp)
+        or a
+        jr z,zev3
+        inc b
+        sub c
+        jr nc,zev1
+        xor a
+zev1:
+        ld d,7
+zev2:
+        cp c
+        jr c,zev3
+        sub c
+        inc b
+        dec d
+        jr nz,zev2
+zev3:
+        ld a,b
+        cp 4
+        jr c,zev4
+        ld a,4
+zev4:
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        add a,l
+        ld e,a
+        ld d,0
+        ld hl,ed_vtab
+        add hl,de
+        ld a,(hl)
+        or a
+        ret z
+        jp sfx
+ed_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4-8)
+        db 043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h
+        db 043h,0,0,043h,0,0,043h,0,0,043h,0,0,043h,0,0,0
+        db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
+        db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
+
