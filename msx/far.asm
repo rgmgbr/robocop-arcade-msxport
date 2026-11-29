@@ -27,6 +27,7 @@ j_bm_tickf:  jp bm_tick        ; (F7t3g, msx/far16.asm x_edt16)
 GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
 GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
+GC_WR:     equ 0               ; (FIX43: gcw left out, the bank full: its grenades never met map 7's right edge)
         include "gncopy.asm"
         include "swfar.asm"
         include "ed209_tab.inc"

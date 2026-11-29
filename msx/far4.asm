@@ -20,6 +20,7 @@ j_pv_col4:   jp x_pv_col          ; (FIX23: the V9938's new column built, msx/sc
         include "gren_ram.inc"      ; (cf2d: gn_copy's state, msx/gren.asm's; its copy routine for msx/pvdp.asm)
 GC_CMD:    equ last_cmd            ; (cf2h: gncopy.asm's command and its issue)
 GC_VF:     equ 1               ; (b6v: its copies onto both of map 2's van's pages)
+GC_WR:     equ 1               ; (FIX43: the V9958's two pages' wrap columns, map 7's fight: gn_copy's gcw)
         include "gncopy.asm"
         include "pvdp.asm"
 GC_ISSUE:  equ pv_iss         ; (cf2h: after pvdp.asm, no forward reference)
