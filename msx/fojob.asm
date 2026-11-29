@@ -246,10 +246,16 @@ ffc1:
         ld (fo_cb+2),hl
         call fo_nxny
         call fo_vclip           ; (F10d5) its lines above the view left out
+        call om_cut             ; (FIX49, msx/omirror.asm) map 1's ED-209's box: carry, nothing of it; NZ, its
+        jr c,ffc8               ;   first part now, its second at the next call
+        push af
         ld a,0D0h
         call fo_go
+        pop af
+        jr nz,ffc7
         ld hl,fo_si
         inc (hl)
+ffc7:
         or 1
         ret
 ffc8:

@@ -87,6 +87,9 @@ ED_Y:      equ 479
 ; (+$17 22) through energy_by_difficulty $5E18 by its class 2 ($5ED0[$2C]): Easy 11, Normal and Hard 22
 ; (the port's Hard since 2026-11-14, the user's choice), Hardest 33
 ED_TOP:    equ ED_Y-256+ED_BOX_DY  ; its box's top line on a page
+        if (ED_Y-256+ED_BOX_DY-123) | (ED_BOX_W-108) | (ED_CY-512)
+        error "msx/ed209.asm: msx/omirror.asm's OM_TOP, OM_SX, OM_CY differ"
+        endif
 ED_SX:     equ ED_BOX_W        ; the scratch's x in page 2 (the cache's 0), both at line ED_CY
 x_ed_tick:                      ; (the tick, after the enemies) (F7t3g: FAR's room) in FAR16, msx/far16.asm x_edt16:
         ld a,FAR16_BANK         ; a hostage's death's shake counts its ticks, the round's first tick ends (st_step),
@@ -514,7 +517,9 @@ ed_fpage:                       ; A = the free page: the V9958's 0 (its ring's h
 
 ; --- its fight (obj_2c and its actions)
 ed_fight:
-        call ed_voice
+        ld a,FAR16_BANK         ; (FIX49) its voice: msx/far16.asm ed_voice (this bank's room)
+        ld hl,edv16
+        call fx_far
         ld hl,ex_fl             ; its flash's ticks
         ld a,(hl)
         or a
@@ -740,64 +745,6 @@ est_s:
 ; --- its voice ($B9DE, each tick of its fight): every 16 ticks the sound at the step (its count / 16,
 ; 16 steps) of the table the ENEMY bar's full cells choose ($FFB550, $343A): 4-8 its words ($44, $42,
 ; $4E), 3 none, 2 to 0 its growl ($43), the more often the weaker it is
-ed_voice:
-        ld hl,ed_vc
-        inc (hl)
-        ld a,(hl)
-        and 15
-        ret nz
-        ld a,(hl)
-        rrca
-        rrca
-        rrca
-        rrca
-        and 15
-        ld l,a                  ; L = the step
-        ld a,(b_step)           ; the full cells: the first while any energy is left, the next ones
-        ld c,a                  ; while a cell's worth is (B)
-        ld b,0
-        ld a,(ex_hp)
-        or a
-        jr z,zev3
-        inc b
-        sub c
-        jr nc,zev1
-        xor a
-zev1:
-        ld d,7
-zev2:
-        cp c
-        jr c,zev3
-        sub c
-        inc b
-        dec d
-        jr nz,zev2
-zev3:
-        ld a,b
-        cp 4
-        jr c,zev4
-        ld a,4
-zev4:
-        add a,a
-        add a,a
-        add a,a
-        add a,a
-        add a,l
-        ld e,a
-        ld d,0
-        ld hl,ed_vtab
-        add hl,de
-        ld a,(hl)
-        or a
-        ret z
-        jp sfx
-ed_vtab:                        ; ($BA28's tables: 0, 1, 2, 3 full cells, then 4-8)
-        db 043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h,043h
-        db 043h,0,0,043h,0,0,043h,0,0,043h,0,0,043h,0,0,0
-        db 0,043h,0,0,0,0,043h,0,0,0,0,043h,0,0,0,0
-        db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-        db 0,044h,0,0,042h,0,0,0,0,0,04Eh,0,0,0,0,0
-
 ; FUN_B772: its gun (not while it smokes): every 64 ticks it aims at RoboCop from (x, y - 80) and fires
 ; three shells 4 ticks apart (proj_spawn: type 5, speed 22, its aim's direction), from the gun's
 ; muzzle ($BE06 by frame and $BE26 by gun frame, at 80 %: ed209_tab.inc's ed_gun_at and ed_muzzle)
@@ -1349,7 +1296,7 @@ ed_unpaint:                     ; (gone) its last picture taken off: the cache b
         ld (ex_uw),a
         xor a
         ld (ex_nbw),a
-        ld a,11                 ; (the job's last step: the cache onto the page)
+        ld a,23                 ; (the job's last step: the cache onto the page; FIX49: 23, the gunmen into it, first)
         ld (ex_job),a
         ret
 
@@ -1413,13 +1360,17 @@ zxf0:                           ; A = its step 1-19
         ld l,a
         jp (hl)
 ej_tab: dw ej1, ej2, ej3, ej4, ej5, ej6, ej7, ej8, ej9, ej10, ej11, ej12, ej13, ej14, ej15, ej16
-        dw ej17, ej18, ej19
+        dw ej17, ej18, ej19, ej20, ej20, ej20, ej20
+ej20:                           ; (FIX49) 20-23: map 1's gunmen in the arcade's order (msx/omirror.asm x_omst)
+        ld hl,omst18
+        ld a,FAR18_BANK
+        jp fx_far
 ej10:                           ; the last command done, the VDP idle again: the job is over (the checks
         xor a                   ; take a picture with ex_job 0 as the one drawn)
         ld (ex_job),a
         ret
 ej1:                            ; the cache's part: [cx, cx + cw) to scratch x (cx - ux), when any
-        ld a,3
+        ld a,20                 ; (FIX49: then 20, the gunmen's background, msx/omirror.asm)
         ld (ex_job),a
         ld a,(ex_cw)
         or a
@@ -1500,7 +1451,7 @@ ej3:                            ; the new box's part of the scratch (its backgro
         ret
 ej3b:
         ld c,a
-        ld a,4
+        ld a,21                 ; (FIX49: 21, the gunmen behind it, then 4)
         ld (ex_job),a
         ld de,(ex_ux)
         or a
@@ -1564,7 +1515,7 @@ ejg1:
         add a,7                 ; (cells 8-10)
         jr ed_cell_go
 ej8:                            ; its smoke: at (x, y + ed_smoke_dy by frame), when it smokes
-        ld a,14
+        ld a,22                 ; (FIX49: 22, the gunmen in front of it, then 14)
         ld (ex_job),a
         ld a,(ex_nsm)
         or a
@@ -2121,3 +2072,7 @@ elc2:
         ld (cmd_p+14),a
         ld hl,cmd_p
         jp vdp_cmd_go
+
+        if (ex_cx-tc_slot-27) | (ex_cw-tc_slot-29) | (ex_ux-tc_slot-30) | (ex_uw-tc_slot-32) | (ex_nbw-tc_slot-42) | (ex_dfl-tc_slot-25) | (ex_hp-tc_slot-15)
+        error "msx/ed209.asm: msx/omirror.asm's or msx/far16.asm's ED-209 offsets differ"
+        endif

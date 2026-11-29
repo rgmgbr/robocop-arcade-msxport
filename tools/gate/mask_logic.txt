@@ -246,3 +246,6 @@ st_sn
 @FF_MP7+6..FF_MP7+11?st_map=7
 @FF_MP7+20..FF_MP7+25?st_map=7
 @FF_MP7+70..FF_MP7+75?st_map=7
+# (FIX49) map 1's object slot mirror and ED-209's job's gunmen (msx/omirror.asm): om_vs and om_ved follow the spawns; the rest
+# is the pictures' job's
+om_vs om_ved om_redo om_cut2 om_st om_j om_cb
