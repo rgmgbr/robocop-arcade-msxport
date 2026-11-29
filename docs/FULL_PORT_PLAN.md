@@ -10992,3 +10992,8 @@ Hard of 2026-11-14.
   3.5-7.1 KB, the four play pictures exact by checkframe, the title by front.py), "Inside the 2 MiB ROM" with
   docs/media/rom_map_v1.0.0.png (tools/rommap.py: 1,928 KiB of 2,048 hold data, 94.1 %; 3 empty banks), and the
   screenshots' legal note.
+- **SHOT2 (merged a2a172c):** the screenshots redone with the HUD under its split (lines 200-211 with the split's own
+  registers; each game picture equal to checkframe's shown render), round 1 at tick 1393 (RoboCop aiming at ED-209,
+  apart), no TEST tag.
+- **The user testing test147 (~17:10):** RoboCop's guns too loud on the MSX2 and the MSX2+. VOL1 (BRIEF_vol1.md) lowers
+  them to the arcade's balance against the music, measured from MAME, and builds test148.
