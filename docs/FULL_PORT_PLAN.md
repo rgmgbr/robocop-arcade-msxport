@@ -10902,3 +10902,9 @@ Hard of 2026-11-14.
   crate is drawn into the explosion's cache (every machine; MAG5's 9 x 16 block gone, 627/629). The drum over magnet 0
   waits on the order (checkframe: magnet over drum; drumvdp: drum over the page). MAG stays 0 (FS-A1GT with MAG 2: 82.6 %).
   Open in the gate: SPD1's map 1, the Expert's map 7 FF_REC parting, c_m3's 8 held passes. MAG7 continues on the branch.
+- **MAG7 (V; merged with mag6; report build/archive/m2/f8/mag7.md):** the arcade's order (the ledger's REA facts): the drum,
+  in the solids list drawn first, lies under the magnets; 1932b49 draws it so (FAR14, MAG builds only), and magnet 0 keeps
+  its y. A new stall of the shot drum near magnet 0 leaves UX1a's course 625/634 exact with MAG 2 (84.3 % of MAG 0's
+  pace): MAG stays 0. The gate for MAG6's grenade fix (every machine): map 1 parts at known gates, the Expert's map 7
+  FF_REC parting named in gates_logic.txt (79fe903), c_m3's held passes are main's, map 3's pace the same; make rom
+  507a6ed2 and make test pass. Next: MAG8 (the drum's stall, then MAG on), then TB145.
