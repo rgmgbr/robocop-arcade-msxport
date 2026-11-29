@@ -43,3 +43,10 @@ st_edh | ed_job gn_ux bk_ux @LVD+5 @LVD+6 @LVD+7 @LVD+8 @LVD+9 | a solid's cell 
 # (TRB1b) the ball's patterns' flag of each sprite set (BB_V + the set: FIX39 bb_v7, run as a set is uploaded) follows
 # the picture cadence: two builds' sets part where their pictures do (e_n5 tick 235 against main's base, TRX1's tick 233)
 @BB_V @BB_V+1 | up_set set_rows sat_buf | the ball's patterns' flag of a sprite set follows the picture cadence (bb_v7: up_set)
+# (TB142, FIX41's map 7 parting and FIX43b's e_x6, the class named) the cage drawer's block in LVD takes a cage's job as the
+# VDP frees (msx/cagevdp.asm cg_try and cg_swap*, maps 6-7): a tick sooner or later its box drawn (+0-+4), the picture's lines
+# (+10, +11), its lift and cache (+12), the job's box (+13-+17) and the picture's line and x (+18, +19) differ, once the cage
+# blocks' words (CG2) and the VDP command's pointer (cmd_p) differed at that tick's start or the one before. Seen on SPD1's
+# courses replayed on test141's and test142's cheat ROMs: the FS-A1FX with the turbo, map 6 at tick 154 and map 7 at tick 180;
+# FIX43b's e_x6 (the Expert, map 6, tick 187) and FIX41's map 7 (tick 134, the Z80 machines) were the same bytes
+@LVD @LVD+1 @LVD+2 @LVD+3 @LVD+4 @LVD+10 @LVD+11 @LVD+12 @LVD+13 @LVD+14 @LVD+15 @LVD+16 @LVD+17 @LVD+18 @LVD+19 | CG2 cmd_p | the cage block in LVD takes a cage's job as the VDP frees (cg_try, cg_swap: maps 6-7)
