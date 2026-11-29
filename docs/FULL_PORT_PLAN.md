@@ -10885,3 +10885,11 @@ Hard of 2026-11-14.
 - **The user's decision (2026-11-29 ~09:30):** the arcade's moving magnets on mapa 4 on the turbo R ("sim"), accepting about
   84 % of MAG 0's pace there, once every picture is exact. MAG5 next, after FIX49: the 30 inexact pictures, then the
   product's MAG for the turbo R (MAG3's cheaper redraw if measured worth it).
+- **FIX49 (V; merged 1651e57; report build/archive/m2/tb/fix49.md):** map 1's ED-209 and the window gunmen in the arcade's
+  slot order: a slot mirror of obj_free for map 1's logic slots and ED-209, ED-209's job composes the overlap, the
+  gunman's copies cut at ED-209's box (+27 B RAM at CE52h, no new bank); checkframe reads the order. Pictures exact on
+  three machines (306/306) and through r9's ending; map 1's SPD1 course 16.95 ticks a second (main 16.47). The main
+  thread judged the same-logic check (the agent's trram call had no traces): 17 of 18 PASS or PARTED at known VDP gates;
+  m3g FAILed on TRX1's R800 flight masks (C7A0h-C832h, picture data) and PASSes with them masked: mask_logic.txt now
+  masks them on map 3. The gate's 3 FAIL rows on map 1 (speed, holds +37 ms, stops) follow the time-scripted walk's
+  parting (I).

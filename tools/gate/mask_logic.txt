@@ -249,3 +249,6 @@ st_sn
 # (FIX49) map 1's object slot mirror and ED-209's job's gunmen (msx/omirror.asm): om_vs and om_ved follow the spawns; the rest
 # is the pictures' job's
 om_vs om_ved om_redo om_cut2 om_st om_j om_cb
+# (FIX49's check, the main thread) TRX1: on map 3 on the R800 the flights' 1-bit masks' keep bytes live at C7A0h-C832h
+# (FF_S+18..FF_S+164, maps 5-7's fighters' place): picture data, which a build's VDP timing changes (m3g/f3g t141)
+@FF_S+18..FF_S+164?st_map=3
