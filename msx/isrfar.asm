@@ -16,7 +16,7 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ldir
         ld a,(is9958)
         or a
-        ret nz
+        jr nz,xic_tb            ; (TRB1: ret nz before)
         ld hl,ISR_RAM+is_gapx-isr_rom   ; V9938: the gap is cmd_stopg's, its copy right after the
         ld (hl),a                       ; routine (test48: the split's timed part all in RAM, no
         inc hl                          ; cartridge read, whatever wait states a cartridge adds)
@@ -29,7 +29,13 @@ x_isr_copy:                     ; (init, this bank at A000h) the Z80's routine a
         ld de,ISR_RAM+ISR_LEN
         ld bc,cmd_stop_end-cmd_stopg
         ldir
-        ret
+xic_tb:                         ; (TRB1) a Z80 turbo (TB_KIND, msx/cold_far.asm x_tb_detect): each routine's entry and
+        ld a,(TB_KIND)          ; exit through a stub that runs it at the standard clock (msx/cold_far.asm x_tb_isr)
+        and 3
+        ret z
+        ld a,FAR19_BANK
+        ld hl,tb_isr19
+        jp fx_far
 xic_r8:
         ld hl,isr8_rom
         ld bc,ISR8_LEN
@@ -81,6 +87,7 @@ isr_rom:
         ld a,08Fh
         out (VDP_CTRL),a        ; R#15 = 1
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+is_s1:
         rrca
         jr nc,is_nofh
         push bc
@@ -161,6 +168,7 @@ is_s0:
         pop hl
         pop bc
         pop af
+is_ei:
         ei
         reti
 ISR_LEN:   equ $-isr_rom
@@ -177,6 +185,7 @@ sw_isr_rom:
         ld a,08Fh
         out (VDP_CTRL),a        ; R#15 = 1
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+swi_s1:
         rrca
         jr nc,swi_nofh
         ld a,(CUR_R5)
@@ -199,6 +208,7 @@ swi_g:
         pop hl
         pop bc
         pop af
+swi_ei:
         ei
         reti
 swi_nofh:
@@ -210,6 +220,9 @@ swi_nofh:
 SW_LEN:    equ $-sw_isr_rom
         if (ISR_RAM+ISR_LEN+cmd_stop_end-cmd_stopg > SW_RAM) | (SW_RAM+SW_LEN > 0D100h)
         error "msx/isrfar.asm: the switch's routine (SW_RAM) over the split's copies or past D0FFh"
+        endif
+        if (is_s1-isr_rom-11) | (is_ei-isr_rom-TB_SPEI) | (swi_s1-sw_isr_rom-11) | (swi_ei-sw_isr_rom-TB_SWEI) | (ISR_RAM+ISR_LEN > TB_RAM)
+        error "msx/isrfar.asm: the Z80 turbo's stubs (msx/cold_far.asm x_tb_isr) no longer fit isr_rom or sw_isr_rom"
         endif
 
 ; The R800's interrupt routine, run from ISR8_AT (relative jumps; its absolute calls computed for

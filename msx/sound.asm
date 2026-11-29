@@ -1786,6 +1786,7 @@ pcm_isr_rom:
         ld a,08Fh
         out (VDP_CTRL),a        ; R#15 = 1
         in a,(VDP_CTRL)         ; S#1 (the read acknowledges FH)
+pis_s1:
         rrca
         jr nc,pis_s0
         call sw_pcm             ; (cf4b: the switch due on this line first, msx/isr.asm)
@@ -1810,9 +1811,13 @@ pis_x:
         pop de
         pop bc
         pop af
+pis_ei:
         ei
         reti
 PCM_ISR_LEN: equ $-pcm_isr_rom
+        if (pis_s1-pcm_isr_rom-14) | (pis_ei-pcm_isr_rom-TB_PCEI)
+        error "msx/sound.asm: the Z80 turbo's stub (msx/cold_far.asm x_tb_isr) no longer fits pcm_isr_rom"
+        endif
         if PCM_ISR_LEN > PCM_ISR_MAX
         error "msx/sound.asm: pcm_isr_rom past PCM_ISR_MAX (msx/equ.inc): the stack lies above it"
         endif

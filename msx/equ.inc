@@ -111,6 +111,15 @@ GN_BH:     equ 16              ; a grenade's box: its lines (msx/gren.asm, gy_li
 DLY8V:     equ 20              ; the vertical maps' (isr8v_rom): turns before R#2 lands (past 228)
 ISR_RAM:   equ 0CFCFh          ; the interrupt routine, copied there from isr_rom: no cartridge read
                                ; between the split's line match and its timed writes
+TB_RAM:    equ 0D06Ah          ; (TRB1) a Z80 turbo (msx/cold_far.asm x_tb_detect, TB_KIND): the stubs that run the game's
+                               ;   interrupt routines at the standard clock (x_tb_isr's tb_stubs), past the split's
+                               ;   routine (ISR_RAM+ISR_LEN) and before SW_RAM: the V9938's cmd_stopg copy lies there, so
+                               ;   the turbo is used with a V9958 only
+TB_MODE:   equ TB_RAM+55       ;   their last byte: the port 41h value each routine's exit writes (0: the turbo, in play;
+                               ;   1: the standard clock, msx/far13.asm nisr_on)
+TB_SPEI:   equ 152             ;   the offsets the stubs patch (asserted beside each routine): isr_rom's ei, sw_isr_rom's,
+TB_SWEI:   equ 48              ;   pcm_isr_rom's (msx/sound.asm); each routine's 10 bytes ld a,1 .. in a,(99h) begin at
+TB_PCEI:   equ 54              ;   1, 1 and 4
 CAM_MAX:   equ MAP_COLS*16-256
 WORLD_X0:  equ 256             ; the arcade's world x of the map's column 0
 RAM2_AT:   equ 0D680h          ; the code run from RAM (msx/ram2.asm; init copies it from bank RAM2_BANK)
@@ -395,8 +404,9 @@ B5Q_X:     equ 44              ;   (FAR19's unit; msx/ram.inc B5Q_SET): msx/boss
 B5Q_L:     equ 576
 sdb19:     equ FAR_AT+30       ;   (F12c36, msx/solids.asm sdf_free, map 5 from its boss point) a solid's cell into boss 5's
                                ;   band too (msx/mcell_far.asm x_sdb19)
-gk_far19:  equ FAR_AT+33       ;   (FIX28b, a test build: msx/input.asm lab_keys) its keys 9, 0, 1-3, 6-8 (x_grade_keys)
-bk_far19:  equ FAR_AT+36       ;   (M6d, a test build: msx/hud.asm hud_update through fx_far) key 4's ENEMY (x_boss_key)
+tb_isr19:  equ FAR_AT+33       ;   (TRB1, msx/isrfar.asm x_isr_copy through fx_far) a Z80 turbo's stubs (msx/cold_far.asm x_tb_isr)
+gk_far19:  equ FAR_AT+36       ;   (FIX28b, a test build: msx/input.asm lab_keys) its keys 9, 0, 1-3, 6-8 (x_grade_keys)
+bk_far19:  equ FAR_AT+39       ;   (M6d, a test build: msx/hud.asm hud_update through fx_far) key 4's ENEMY (x_boss_key)
 ff_init23: equ FAR_AT          ; msx/far23.asm's (FAR23_BANK, F10b): map 5's fixed fighters (the turrets $1F, the spikes
 ff_tick23: equ FAR_AT+3        ;   $17) set up, their tick, and a projectile at a speed of its type (pj_fire23: A the
 pj_fire23: equ FAR_AT+6        ;   direction, C the type, HL x, DE y, B the speed before the Difficulty's)
