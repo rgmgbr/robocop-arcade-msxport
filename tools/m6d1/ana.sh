@@ -1,10 +1,11 @@
 #!/bin/sh
-# ana.sh TAG: waits (capped at 20 min) for SP/m6d1/TAG/TAG_DONE, then judges the run into SP/m6d1/TAG_*.txt: checkframe
+# ana.sh TAG SP M6A6 (SP: the session's scratch folder; M6A6: M6a6's scripts, build/m6a6/scripts): waits (capped at 20 min) for SP/m6d1/TAG/TAG_DONE, then judges the run into SP/m6d1/TAG_*.txt: checkframe
 # on every dump (cfrun), an2, late, beam, costfit, pace, ww5 (the write watch by window), sprlines, the cages' lag
 # (cglag6) and boss6sim with the port's hits (b6hits), and a count of dumps against verdicts.
-SP=/private/tmp/claude-501/-Users-rodrigogarcia-Library-Mobile-Documents-com-apple-CloudDocs-Projects-VSCode-Projects-msxports/7b14b162-83e2-4077-bca6-1d4010268986/scratchpad
+[ $# -eq 3 ] || { echo "usage: ana.sh TAG SP M6A6" >&2; exit 2; }
+SP=$2
 T=$1; O=$SP/m6d1; D=$O/$T; R=$SP/rca-m6a5; LB=$O/r/game_m6c.labels; VP=$HOME/.venvs/msxports/bin/python
-M6A6="/Users/rodrigogarcia/Library/Mobile Documents/com~apple~CloudDocs/Projects/VSCode Projects/msxports/robocop-arcade/build/m6a6/scripts"
+M6A6=$3
 for i in $(seq 1 600); do [ -f $D/${T}_DONE ] && break; sleep 2; done
 [ -f $D/${T}_DONE ] || { echo TIMEOUT > $O/${T}_ana.done; exit 4; }
 sleep 3
