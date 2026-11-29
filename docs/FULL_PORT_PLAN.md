@@ -10937,3 +10937,7 @@ Hard of 2026-11-14.
   release** (bound +7-10 % on mapas 8-9 on the MSX2/MSX2+, high risk; about 6 % of the week for it, the release's 4 %
   kept; stop B at about 86 %). REND1 (a design workflow: two independent designs, then a judge's step plan;
   BRIEF_rend1.md) runs beside FIX50 (mapa 9's right edge on the turbo, PERF1's sound package re-gated).
+- **The user (2026-11-29 ~14:15): the turbo R's magnets in v1.0 ("não faz sentido lançar a ROM com conteúdo incompleto").**
+  MAG9 (workflow, BRIEF build/archive/m2/f8/BRIEF_mag9.md): S (MAG 2 from precomposed strips, no hold, out of the
+  presses' queue) and L (MAG 1, the links still, with a preview) built and measured in parallel; the target 95 % of MAG
+  0's ticks and 90 % of its pictures a second, every picture exact. The magnets come before B if the budget runs short.
