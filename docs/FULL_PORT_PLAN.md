@@ -10858,3 +10858,12 @@ Hard of 2026-11-14.
   ref_int24 saved, gate2 22 PASS. The shutter as test142's. r9 to the ending exact on the Expert, the HB-F1XDJ and the
   FS-A1FX turbo (1034/1003/1175); r8 exact (770, 1329); no cut cage, no lob as a streak; map 3 and the escadas course
   as test142; mapa 7's boss fight 231/231. Pace within 0.6 % of test142.
+- **FIX47 (V; merged; report build/archive/m2/tb/fix47.md):** map 3's last two one-picture classes were checkframe's: the jobs'
+  unchecked boxes ignored the vertical maps' shake (a hostage killed shakes R#23: e_c3's t2812, and TB141's t2352, FIX41's
+  t2796, TRX1's t2816), and the ITEM marker of a pickup taken in its own tick (t1456). No ROM change. e_c3 1235/1235 on four
+  machines; gate 22/22.
+- **FIX47b (V; report build/archive/m2/tb/fix47b.md):** mapa 7's course e_r5j, every tick 680-820 on the Expert: test142
+  97/141 exact, test143 93/141, the same play and the same two classes, older than FIX45/FIX46: (A, the game) a dome robot's
+  bomb "left out" while the up-high slot (the jet-pack trooper) holds patterns 41-44 still shows its planes, as a black and
+  white ring or a red ball with a red fan: bb_place hides it by colour rows that are not transparent; (B, the checker) the
+  bomb's burst at the fight's start is placed at x 5632 (BF_X not written for a burst begun in the walk). FIX48 fixes both.
