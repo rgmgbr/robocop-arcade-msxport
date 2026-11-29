@@ -59,14 +59,15 @@ rounds. The release notes give the measured figures.
 
 ### Inside the 2 MiB ROM
 
-Release 1.0.0's image, bank by bank (256 banks of 8 KiB, each drawn as its four 2 KiB quarters): 253 of
-the 256 banks hold data and 3 are empty. The enemies, the bosses and their explosions take 494 KiB
-(24 %), the maps 448 KiB (22 %: 334 KiB of tile strips in 2 KiB slots, 114 KiB of map grids, spawn
-lists and the HUD), the music and the sound effects 426 KiB (21 %), the code 214 KiB (10 %: the fixed
-code, the far code banks and the RAM code), RoboCop's sprite pool 164 KiB (8 %), the pictures (the
-title, the story, the film, the ending and the rounds' texts) 162 KiB (8 %) and the two bonus rounds
-20 KiB (1 %); 96 KiB are free room inside used banks. `tools/rommap.py` draws the map from the build:
-mkrom's bank list, the strips' slots and the image.
+Release 1.0.0's image, bank by bank (256 banks of 8 KiB, each coloured by what fills most of it): 253 of
+the 256 banks hold data and 3 are free. The music and the sound effects take 72 banks (576 KiB, 28 %),
+the enemies, the bosses and their explosions 68 (544 KiB, 27 %), the maps 34 (272 KiB, 13 %: map grids,
+spawn lists, the HUD and tile strips; the strips, 334 KiB in all, also fill 2 KiB slots of other banks),
+the code 33 (264 KiB, 13 %: the fixed code, the far code banks, the RAM code and msx/guard.asm's tag in
+bank 255), the pictures (the title, the story, the film, the ending and the rounds' texts) 22 (176 KiB,
+9 %), RoboCop's sprite pool 21 (168 KiB, 8 %) and the two bonus rounds 3 (24 KiB, 1 %); 94 KiB are free
+room inside used banks. `tools/rommap.py` draws the map from the build (mkrom's bank list, the strips'
+slots and the image) as an HTML page, and headless Chrome turns the page into the picture.
 
 ![The 2 MiB ROM of release 1.0.0, bank by bank](docs/media/rom_map_v1.0.0.png)
 
