@@ -39,6 +39,7 @@ j_sb_tick17: jp x_sb_tick       ; (bk_tick_d, map 3) the slabs' ticks, then thei
 j_sb_step17: jp x_sb_step       ; (lv_step, ed_job SB_JOB) the job's next command
 j_o13_17:   jp x_o13           ; (F8b5; msx/far6.asm o13_tick) a clamp's tick, in its block
 j_sb_job17:  jp sb_job          ; (FIX32: msx/pvdp.asm pcl_sb, the V9938's new column built) a job's choice
+j_sb_st17:   jp sb_stale        ; (FIX42: msx/vscroll_far.asm cy_slab) IX -> a drawn entry, C = it: NZ when stale
 
         include "slabpic.inc"
         include "clamppic.inc"  ; (F8b5) the clamps' pictures as pieces (tools/msxclamp.py)
@@ -75,6 +76,9 @@ SB_E:      equ SBR+81           ; 5 x 2 (F8b3; F8b5 two bytes): each entry's cel
                                 ;   box's column x / 16 + i, the second's bit j its row y / 16 + j, those the page held
                                 ;   when its job began (sb_eset), less those the page has given up since (sb_shrink): a
                                 ;   cell the scroll then draws from the tiles is not in it, and it is drawn again (sb_stale)
+        if (SB_D-LF_RAM-5) | (SB_N-5)
+        error "msx/far17.asm: msx/vscroll_far.asm cy_slab's SB_D (LF_RAM + 5) and SB_N (5)"
+        endif
         if (SB_E+2*SB_N > SBT) | (SBT+7-LVD > 0)
         error "msx/far17.asm: the slabs' RAM meets LVD"
         endif
@@ -711,6 +715,8 @@ sbj7:
         call fx_far
         ret nz                  ; (the scroll's work first)
         call sb_eset            ; (F8b3) the cells its slabs get: the page's at its start
+        ld hl,SB_HLD            ; (FIX42) a row's end under a slab (SB_HLD 2): this job, begun after it, holds the
+        srl (hl)                ; camera's y until its end (1; msx/vscroll_far.asm sb_rdone, x_cam_yapply)
         xor a
         ld (SBJ_ST),a
         ld (SBJ_I),a
@@ -727,6 +733,8 @@ sbj7:
 sb_dn0:                         ; (F8b3) no job: the slabs' cells the page holds now (none in the cases above), then
         call sb_eset            ; their state
 sb_done:                        ; the job's slabs: drawn at their wanted places (bit k), or not drawn (bit 4 + k)
+        ld hl,SB_HLD            ; (FIX42) the camera's hold for a job begun after a row's end under a slab: over
+        res 0,(hl)
         ld c,0
 sbe1:
         ld a,c
