@@ -40,6 +40,12 @@ j_bmf12:     jp bm_first        ; (F7t3g; msx/far16.asm x_edt16, every map) the 
         if j_bmf12-bmf12
         error "msx/far12.asm: j_bmf12 is not msx/equ.inc's bmf12"
         endif
+        if MG_SLIDE
+j_mfh12:     jp mf_hold         ; (MAG9-S) map 4's magnets' strips and moves (msx/magfast12.asm; msx/magfast.asm in FAR14)
+j_mfu12:     jp mf_sum
+j_mfc12:     jp mf_comp
+j_mfd12:     jp mf_draw
+        endif
 
         include "talk.inc"
         include "press_ram.inc" ; (F7t3c: PMS, the presses' pictures' state)
@@ -408,3 +414,14 @@ tk_box2:
 tk_row:
         db 0,0,0,0, 16,0, TK_PY,0, 224,0, 8,0, TK_K*011h,0,0C0h
         db 0,0,0,0, 16,0, TK_PY,1, 224,0, 8,0, TK_K*011h,0,0C0h
+        if MG_SLIDE
+        include "magfast12.asm"
+        if (j_mfh12-mfh12) | (j_mfu12-mfu12) | (j_mfc12-mfc12) | (j_mfd12-mfd12)
+        error "msx/far12.asm: j_mf*12 are not msx/magfast.inc's"
+        endif
+        endif
+        if MG_SLIDE
+        if $ > 0B800h
+        error "msx/far12.asm: code at B800h on (the MSX Pico+ rule)"
+        endif
+        endif

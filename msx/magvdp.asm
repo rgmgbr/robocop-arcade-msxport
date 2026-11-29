@@ -84,7 +84,11 @@ x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_l
         if (LAB == 90) | (LAB == 98) | (LAB == 83)
         call nz,mv_sdum         ; (UX1a2's calibration, labs 90 and 98: every magnet wanting, no job)
         else
+        if MG_SLIDE
+        call nz,mf_tick         ; (MAG9-S: no job for a magnet the strips draw at the picture, msx/magfast.asm)
+        else
         call nz,mv_go
+        endif
         endif
         pop iy
         pop ix
@@ -108,6 +112,9 @@ x_mv_hold:
         ld a,(st_map)
         cp 4
         ret nz
+        if MG_SLIDE
+        call mf_all             ; (MAG9-S) the moves the strips can draw, drawn first (msx/magfast.asm)
+        endif
         push ix
         push iy
         ld a,(vbl_count)
