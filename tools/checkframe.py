@@ -2349,11 +2349,10 @@ def main(argv: list[str]) -> int:
 
         snotes['en'] += enemy_note
 
-    # (FIX45) a type-7 lob ($2A's on map 6, $25's on map 7; the arcade draws one picture by type, the bombs' red ball)
-    # shown as a bullet's streak: on maps 6-7 a type-7 bullet without its spark on the bullets' plane (eb_tab +13 bit 0
-    # without bit 1) is LOB AS STREAK (msx/bud_far.asm bb_lob takes each lob off it into a ball's entry). Map 5's $2D lob
-    # is the same class, left a bullet for its speed cost (build/archive/m2/tb/fix45.md): add 5 here when the engine does
-    if "eb_tab" in lab and "DBM_SP" in lab and ram_b("st_map") in (6, 7):
+    # (FIX45, FIX46) a type-7 lob ($2D's on map 5, $2A's on map 6, $25's on map 7; the arcade draws one picture by type,
+    # the bombs' red ball) shown as a bullet's streak: on maps 5-7 a type-7 bullet without its spark on the bullets' plane
+    # (eb_tab +13 bit 0 without bit 1) is LOB AS STREAK (msx/bud_far.asm bb_lob takes each lob off it into a ball's entry)
+    if "eb_tab" in lab and "DBM_SP" in lab and ram_b("st_map") in (5, 6, 7):
         ebl = lab["eb_tab"] - 0xE000
         for k in range(lab["EB_N"]):
             e = ram[ebl + k * lab["EB_LEN"]:ebl + (k + 1) * lab["EB_LEN"]]
