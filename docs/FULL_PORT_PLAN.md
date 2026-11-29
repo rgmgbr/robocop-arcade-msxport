@@ -10946,3 +10946,8 @@ Hard of 2026-11-14.
   meets a box's wrapped columns (FAR4 +108 B). r9 to the ending exact on the HB-F1XDJ (998), the FS-A1FX with the turbo
   and the Expert (1050); the fix alone: make rom (df2507aa) and make test pass (the main thread). PERF1's SND not kept (an
   FS-A1GT map 7 FF_REC FAIL; at most 1.4 ms a tick). The user raised the budget cap to 95 % (the last 5 % for the release).
+- **REND1 (design; build/archive/m2/pace/rend1_plan.md, from rend1_a.md and rend1_b.md):** a picture pass at the top of
+  `picture:`, objects drawn once a picture, the logic owning the wanted states; steps R1 PASS7 (map 7's cages, the lift's
+  hold moved to the show), R2 PASS6, R3 GATE-C (merge), R4 ROB1, R5 FTR-L, R6 FTR; about 24-27 W. I: mapa 8 +4..+7 %
+  steps, mapa 9 +5..+8 %, r9 +8..+16 %, map 5 about 1 %, maps 1-4 0. Stop if R1 gains under +3 % on mapa 9. bnd1 bundled
+  in pace/bundles. R1 running (BRIEF_r1.md) beside MAG9.
