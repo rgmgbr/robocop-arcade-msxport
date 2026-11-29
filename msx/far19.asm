@@ -14,7 +14,7 @@
 j_st_dying19: jp x_st_dying     ; (msx/robocop.asm st_dying, through cold_jp) RoboCop's death, his state 6
 j_en_spawn19: jp x_en_spawn     ; (msx/enemies.asm en_spawn) an enemy's spawn
 j_ed_first19: jp x_ed_first     ; (msx/enemies.asm robo_loss's ed_dec) a death's first step
-j_vdp_det19:  jp x_vdp_detect   ; (msx/game.asm's restart, this bank mapped first) the VDP's ID
+j_vdp_det19:  jp x_vdp_tb       ; (msx/game.asm's restart, this bank mapped first) the VDP's ID; (TRB1) the Z80's turbo
 j_st_two19:   jp x_st_two       ; (msx/robocop.asm st_two) RoboCop's state 2 after a hostage's death
 j_shk_sat19:  jp x_shk_sat      ; (robo_sprites) the sprites' rows against the scenery's shake
 j_w2pv19:     jp x_w2pv19       ; (msx/far10.asm x_w2pv10 through fx_far) the lifts' and the weapons' pictures
@@ -22,6 +22,7 @@ j_mb19:       jp x_mb19         ; (F5x: msx/far10.asm sd_meet's end through fx_f
 j_mc19:       jp x_mc19         ; (msx/solids.asm sdf_free through fx_far) its commands: the cache, the strips around
 j_sd_init19:  jp x_sd_init      ; (F5x3: x_game_init's far_go, maps 2-7) the map's solids' set-up (msx/sdinit_far.asm)
 j_sdb19:      jp x_sdb19        ; (F12c36: msx/solids.asm sdf_free through fx_far) map 5: a solid's cell into boss 5's band
+j_tb_isr19:   jp x_tb_isr       ; (TRB1: msx/isrfar.asm x_isr_copy through fx_far) a Z80 turbo: the routines' stubs
         if TAG
 j_gk_far19:   jp x_grade_keys   ; (FIX28b: msx/input.asm lab_keys, the bank at A000h kept) a test build's keys
 j_bk_far19:   jp x_boss_key     ; (M6d: msx/hud.asm hud_update through fx_far) a test build's key 4, the ENEMY bar
