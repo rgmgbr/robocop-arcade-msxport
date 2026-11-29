@@ -16,6 +16,18 @@ the game finds them. Release notes: [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0
 The arcade ROM set lives in `arcade/` and **must not be committed or distributed**, and neither must
 anything generated in `build/`.
 
+## Screenshots
+
+| | |
+|:---:|:---:|
+| ![The title screen](docs/media/01_title.png)<br>The title screen | ![Round 1](docs/media/02_round1_ed209.png)<br>Round 1, the downtown main street: RoboCop against ED-209 |
+| ![Round 4 on a turbo R](docs/media/03_round4_magnets.png)<br>Round 4, the junk yard, on a turbo R: a magnet moving on its chain | ![Round 8](docs/media/04_round8_robots.png)<br>Round 8, OMNI security in danger: RoboCop against one of the two big robots |
+| ![Round 9](docs/media/05_round9_last_fight.png)<br>Round 9, OMNI president kidnapped: the last fight | |
+
+The pictures are the MSX's own: dumps of the release candidate in headless openMSX, drawn with
+openMSX's sprite logic (`tools/msxscreen.py`) at twice the MSX's 256 x 212 pixels. Round 4 runs on a
+Panasonic FS-A1GT (turbo R), the others on a Gradiente Expert (MSX2).
+
 ## Requirements
 
 - An **MSX2 with 128 KiB of VRAM** (V9938), an **MSX2+** (V9958) or an **MSX turbo R**.
@@ -43,6 +55,19 @@ anything generated in `build/`.
 
 On the MSX2 and the MSX2+ the game runs slower than the arcade: about half its pace on the busiest
 rounds. The release notes give the measured figures.
+
+### Inside the 2 MiB ROM
+
+Release 1.0.0's image, bank by bank (256 banks of 8 KiB, each drawn as its four 2 KiB quarters): 253 of
+the 256 banks hold data and 3 are empty. The enemies, the bosses and their explosions take 494 KiB
+(24 %), the maps 448 KiB (22 %: 334 KiB of tile strips in 2 KiB slots, 114 KiB of map grids, spawn
+lists and the HUD), the music and the sound effects 426 KiB (21 %), the code 214 KiB (10 %: the fixed
+code, the far code banks and the RAM code), RoboCop's sprite pool 164 KiB (8 %), the pictures (the
+title, the story, the film, the ending and the rounds' texts) 162 KiB (8 %) and the two bonus rounds
+20 KiB (1 %); 96 KiB are free room inside used banks. `tools/rommap.py` draws the map from the build:
+mkrom's bank list, the strips' slots and the image.
+
+![The 2 MiB ROM of release 1.0.0, bank by bank](docs/media/rom_map_v1.0.0.png)
 
 ## Tested
 
@@ -226,8 +251,8 @@ the order the game plays them in: round 4 is map 4, round 5 map 3, rounds 7 to 9
   and RoboCop is a trademark of its owners. This project is an unofficial, non-commercial fan port,
   not affiliated with or endorsed by them.
 - The repository holds none of the original game's files: the tools read its data from your own copy
-  of the arcade ROM set at build time. The released ROM contains material converted from the original
-  game; it is distributed free of charge, for non-commercial use only. The port has no sales, paid
-  tiers or donations.
+  of the arcade ROM set at build time. The released ROM and the screenshots contain material converted
+  from the original game; they are distributed free of charge, for non-commercial use only. The port
+  has no sales, paid tiers or donations.
 - Rights holders who want something removed can open an issue at
   <https://github.com/rgmgbr/robocop-arcade-msxport/issues>: it will be taken down.
