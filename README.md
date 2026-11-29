@@ -24,9 +24,10 @@ anything generated in `build/`.
 | ![Round 4 on a turbo R](docs/media/03_round4_magnets.png)<br>Round 4, the junk yard, on a turbo R: a magnet moving on its chain | ![Round 8](docs/media/04_round8_robots.png)<br>Round 8, OMNI security in danger: RoboCop against one of the two big robots |
 | ![Round 9](docs/media/05_round9_last_fight.png)<br>Round 9, OMNI president kidnapped: the last fight | |
 
-The pictures are the MSX's own: dumps of the release candidate in headless openMSX, drawn with
-openMSX's sprite logic (`tools/msxscreen.py`) at twice the MSX's 256 x 212 pixels. Round 4 runs on a
-Panasonic FS-A1GT (turbo R), the others on a Gradiente Expert (MSX2).
+The pictures are the MSX's own: dumps of the game in headless openMSX, drawn as the screen shows them
+(openMSX's sprite logic, `tools/msxscreen.py`; under the play field the HUD with its split's own
+registers and colours) at twice the MSX's 256 x 212 pixels. Round 4 runs on a Panasonic FS-A1GT
+(turbo R), the others on a Gradiente Expert (MSX2).
 
 ## Requirements
 
