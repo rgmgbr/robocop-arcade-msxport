@@ -30,6 +30,7 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, shared
 GC_CMD:    equ cmd_p            ; (cf2h: gncopy.asm's command and its issue)
 GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (b6v: the motorcycle never runs with the van's two pages)
+GC_WR:     equ 0
         include "gncopy.asm"    ; (its own copy of msx/gren.asm's gn_copy: F5_DESIGN's vm_copy)
         include "drumvdp.asm"   ; (b4h: the flying drum, SO-05)
         if M6_ON                ; (M6a5b: only with map 6 in the ROM; without it main's code byte for byte)

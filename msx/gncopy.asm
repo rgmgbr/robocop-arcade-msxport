@@ -79,13 +79,21 @@ gc38b:
         jr z,gc38v
         ld hl,vfh4
         call f4_keep
+        if GC_WR
+        jp nz,gc38x             ; (FIX43: gcw's hook between)
+        else
         jr nz,gc38x
+        endif
         jr gc38c
 gc38v:
         endif
         ld a,(b_state)          ; (no page being built with its copy made: none)
         cp 2
+        if GC_WR
+        jp c,gc38x
+        else
         jr c,gc38x
+        endif
         ld de,(b_base)
         ld a,(d_page)
         xor 1
@@ -98,6 +106,17 @@ gc38c:                          ; DE = the page's base, A = the page
         ld a,(gc_w)
         ld c,a
         ld b,0
+        if GC_WR
+        ld a,(is9958)           ; (FIX43) the V9958's two pages with the view's x 0 at page x x0 > 0: gcw
+        or a
+        jr z,gcw_n
+        ld a,(d_base)
+        ld e,a
+        ld a,(cam_x)
+        sub e                   ; A = x0, the page x of the view's x 0 (cam_x - d_base: 3 in map 7's fight)
+        jp nz,gcw
+gcw_n:
+        endif
         bit 7,h
         jr z,gc38d
         ld a,h                  ; left of it: the part cut (less than its width), or none
@@ -167,6 +186,105 @@ gc38g:
 gc38x:
         scf
         ret
+        if GC_WR
+; gcw (FIX43): gn_copy on the V9958's two pages (vf_on) with the view's x 0 at page x x0 > 0, map 7's fight (the
+; camera at 259, d_base 256: x0 3; msx/vdp.asm: R#26 32 x d_page + 1, R#27 5). A page then shows its x x0-255 at
+; view x 0 to 255 - x0 and the OTHER page's x 0 to x0 - 1 at view x 256 - x0 to 255 (SP2: tools/msxscreen.py,
+; openMSX's rule; msx/ed25pic.asm's sliver). So a rectangle's columns at page x x0-255 go on its page (part 0), those
+; at 256 to 255 + x0 at x 0 of the other page (part 1: gn_part 1, NC after part 0), and those left of x0 nowhere
+; (the other page's x 0 to x0 - 1 are the other picture's right edge). Before (TB139-TB141): clipped to 0-255, so
+; view x 253-255 showed the other page's old columns (item D's beam missing at the right edge, TB141's r9f).
+; HMMM moves bytes (2 px: the Handbook's chapter 4b, the high-speed commands drop DX's and NX's low bit in G4), so x0 is
+; taken up to even (x0e 4): part 0 [x0e, 256), part 1 [256, 256 + x0e), the other page's x 0-3 (its x 3, its own view's
+; x 0, lies under the MSK). An odd x0 copied 3 columns as 2: view x 255 kept the old pixel (FIX43's first build).
+; A = x0 (1-253), HL = the rectangle's page x (signed, even), C = its width, D = the page.
+gcw:
+        inc a
+        and 0FEh
+        ld b,a                  ; B = x0e
+        ld a,d
+        ld de,512
+        add hl,de               ; HL = s' (its page x + 512: unsigned compares below)
+        ld d,a
+        ld a,(gn_part)
+        or a
+        jr nz,gcw2
+        inc a
+        ld (gn_part),a          ; (part 1 next)
+        push de
+        ld a,b
+        ld e,a
+        ld d,2                  ; part 0: [x0e, 256) on the page (DE = x0e + 512)
+        neg
+        call gcw_cl
+        pop de
+        jr z,gcw1
+        ld e,l
+        call gc_go
+gcw1:
+        or a                    ; (NC: called again for part 1)
+        ret
+gcw2:
+        xor a                   ; part 1: [256, 256 + x0e) at x 0 of the other page
+        ld (gn_part),a
+        ld a,d
+        xor 1
+        push af
+        ld de,768
+        ld a,b
+        call gcw_cl
+        pop de                  ; (D = the other page)
+        jr z,gcw3
+        ld e,l
+        call gc_go
+gcw3:
+        scf
+        ret
+gcw_cl:                         ; HL = s' (x + 512), C = its width, DE = lo' (lo + 512), A = span (1-255): its columns
+        push hl                 ; within [lo, lo + span): NZ, L = the first's x (low byte), B = the columns before
+        push af                 ; it, C = their count; Z: none
+        ld b,0
+        add hl,bc               ; HL = e', past its last
+        ex (sp),hl              ; (H = span; e' kept)
+        ld l,h
+        ld h,b
+        add hl,de
+        ld b,h
+        ld c,l                  ; BC = hi' = lo' + span
+        pop hl
+        or a
+        sbc hl,bc
+        add hl,bc               ; (C: e' < hi')
+        jr c,gcl1
+        ld h,b
+        ld l,c                  ; end' = min(e', hi')
+gcl1:
+        ex (sp),hl              ; HL = s' (end' kept)
+        ld b,h
+        ld c,l
+        or a
+        sbc hl,de
+        add hl,de               ; (C: s' < lo')
+        jr nc,gcl2
+        ld h,d
+        ld l,e                  ; start' = max(s', lo')
+gcl2:
+        ld a,l
+        sub c
+        ld b,a                  ; B = start' - s'
+        ex de,hl
+        pop hl
+        or a
+        sbc hl,de               ; the count, end' - start'
+        jr c,gcl0
+        jr z,gcl0
+        ld c,l
+        ld l,e
+        ret
+gcl0:
+        xor a
+        ret
+        endif
 
 gc_go:                          ; D = the page, E = the x on it, C = the width, B = the left skipped: HMMM
         ld a,(gc_ox)            ; between page 3 (gc_ox + B, gc_oy) and the page (E, D x 256 + gc_y)

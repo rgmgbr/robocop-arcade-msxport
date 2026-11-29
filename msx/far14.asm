@@ -19,6 +19,7 @@ ed_job:    equ ED_PH+6         ; (msx/ed209.asm's EDR+6: the one VDP job, msx/fa
 GC_CMD:    equ cmd_p            ; (gncopy.asm's command and its issue: msx/far5.asm's)
 GC_ISSUE:  equ vdp_cmd_go
 GC_VF:     equ 0               ; (map 4: never the van's two pages)
+GC_WR:     equ 0
         include "gncopy.asm"
         if $ > 0B800h
         error "msx/far14.asm: code at B800h on (the MSX Pico+ rule)"
