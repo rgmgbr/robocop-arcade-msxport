@@ -835,10 +835,14 @@ sbr2:
         ld (LV_ANY),a
         ret
 sbr3:
+        bit 7,h                 ; (FIX43b) a slab rolling off the map's left edge (its drawn x FFDEh, F8b4) put the union's
+        jr z,sbr3a              ; x below 0; df_meet (msx/field.asm dmq_box) and the checker read the region's x unsigned,
+        ld hl,0                 ; so it met nothing left of x 256 (the escadas replay, test141: the strip x 8-76). From x 0:
+sbr3a:                          ; nothing is drawn left of it (the band starts at SBJ_X0 >= 0)
         ld (LVD),hl
         ld a,(SBU+4)
         ld (LVD+2),a
-        ld de,(SBU)
+        ex de,hl
         ld hl,(SBU+2)
         call sb_cap
         ld (LVD+3),a
