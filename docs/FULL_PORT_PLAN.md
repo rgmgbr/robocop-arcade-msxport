@@ -10780,3 +10780,9 @@ Hard of 2026-11-14.
     top edge; map 3's left-edge patch (TB140);
   - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);
   - more of the MSX2's speed: other animations held as the lasers (robocop2's way)?
+- **TRB1 (V; branch trb1 bba684b + 4fee6b2, not merged; report build/archive/m2/pace/trb1.md):** the Z80's turbo, used
+  when found: the Panasonic's ID 8 and the OCM-PLD (ID 212, then its ID 8), confirmed by a VBL count; only the main
+  program at 5.37 MHz (the interrupts' stubs keep 3.58), N held at power-on turns it off. FS-A1FX: mapas 8/9 15.4 -> 21.4
+  and 15.7 -> 22.0 steps a second, mapa 1 19.7 -> 23.5. Open: one R#7 write in a shown line (map 2's set-up, turbo), the
+  gap3 harness and TB_RAM, e_n5's BB_V, x_n2's last tick, r8/r9 on the FS-A1FX. TRB1b closes them (BRIEF_trb1b.md);
+  FIX41 runs beside it (one fix in: f3f3a3e, map 3's left-edge patch). Then TB141 (ref_int22 saved from its first gate).
