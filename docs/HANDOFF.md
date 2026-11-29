@@ -214,6 +214,10 @@ for one meter reading a day to recalibrate.
        stops rows fail against ref_int16 since FIX31 (the courses): a new reference is due before the next product
        step or test build. **Next, F12a2.**
      - **test137 SENT (2026-11-28): the whole game, mapa 9 in the product (M7_ON=1).**
+     - **test142 SENT (2026-11-29 ~05h15, a9c29f3c; replaces test141):** test141 plus mapa 9's right edge in the last
+       fight (FIX43) and mapa 5's left-edge strip (FIX43b); MAG4's magnets fix dormant (MAG 0: 84 % of the turbo R's
+       pace, 30 pictures not exact). ref_int23. Asked the user: the arcade's magnets on the turbo R at ~84 % of the pace?
+       Next: the user's test reports; the magnets' 30 pictures and cheaper redraw; ED-209's slot order on map 1.
      - **test141 SENT (2026-11-29 ~03h20, 96a23233):** the Z80's turbo (Panasonic MSX2+, OCM-PLD; N held at power-on
        turns it off; FS-A1FX mapas 8/9 +39/+40 %), RoboCop behind map 3's flights on the turbo R, map 3's left-edge patch
        (FIX41) and top-row slabs (FIX42). ref_int22 is the gate's reference. Asked: the SX-2 with the Pico+ under the
