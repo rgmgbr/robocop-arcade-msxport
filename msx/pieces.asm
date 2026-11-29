@@ -42,6 +42,11 @@ PV_CUT:    equ 5
 PV_IDX:    equ 6
 PV_LEN:    equ 7
 PCR:       equ PAL_RAM+SDR_PC  ; (maps 2-7: msx/ram.inc PC_*; F12c31: PCK_*, PC_MS and PC_SET at PCQ, PC_NV on at PCR)
+        if PC_1B                ; (TRX1) the keys, PC_MS and PC_SET: FAR24's copy (the R800's map 3, msx/pieces_r8.asm) keeps
+PCQX:      equ PCR             ;   them at PCR + 0-56 (CB44h-CB7Ch: map 3 has no dome robots' list there), FAR7's at PCQ
+        else                    ;   (C040h-C078h: map 3's row table and SB_SAV lie there)
+PCQX:      equ PCQ
+        endif
 PF_BASE:   equ 32              ; the frame (x_pc_mask, PC_BUFP): after the row's buffer, the one near piece's strip
 PF_H:      equ 56              ;   bases for s 0-7 (F8a: 3 bytes each, the blob + its shape's offset for s + CUT, a
 PF_WB:     equ 57              ;   word, and the bank they lie in), its rows, its bytes a row; the row before's result
@@ -55,6 +60,18 @@ PF_SP:     equ 66              ;   (F8a2) the one near piece's spans (tools/mkro
 PF_PI:     equ 114             ;   column and last + 1, 24 groups at most), the piece whose bases and spans the frame
 PF_LEN:    equ 115             ;   holds (its PV_IDX; FFh none: pq_bases once a piece a picture)
 
+        if (1-PC_1B)*PC_R8MAPS
+pqi_r8:                         ; (TRX1, FAR7's) no pieces in this map's pc_tab entry: the R800 on map 3 goes to
+        ld a,c                  ; FAR24's copy (x_pc_init), map 3's stair flights masking the sprites on the
+        dec a                   ; turbo R only (the user's decision, 2026-11-28; PC_R8MAPS, tools/mkrom.py --pcr8;
+        ret nz                  ; msx/pieces_r8.asm); the MSX2 and the MSX2+ leave them behind RoboCop (C: the
+        ld a,(cpu_r8)           ; map - 2)
+        or a
+        ret z
+        ld a,FAR24_BANK
+        ld hl,pc_init24
+        jp fx_far
+        endif
 x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (the keys none, PC_MS none), no view
         ld a,(st_map)           ; yet, the scan from the first piece. (F12a4; FIX33: every build) Not on maps 6-7: they
         cp 6                    ; have no pieces (pc_tab 0, x_pc_mask returns at once), and their dome robots' region,
@@ -73,8 +90,15 @@ x_pc_init:                      ; (x_game_init, maps 2-7) no set holds masks (th
         add hl,de
         ld a,(hl)
         or a
+        if (1-PC_1B)*PC_R8MAPS
+        jr z,pqi_r8
+        else
         ret z
-        ld hl,PCQ+PCK_R
+        endif
+        if PC_1B
+        call p1_init            ; (TRX1) P1_RAM's code and zero bytes
+        endif
+        ld hl,PCQX+PCK_R
         ld b,PCK_LEN
         ld a,0FFh
 pqi1:
@@ -97,6 +121,18 @@ pqi2:
         ld (PCR+PC_C0+1),a
         ret
 
+        if (1-PC_1B)*PC_R8MAPS
+pqm_r8:                         ; (TRX1, FAR7's) no pieces in this map's pc_tab entry: the R800 on map 3 goes to
+        ld a,c                  ; FAR24's copy (x_pc_mask), map 3's stair flights masking the sprites on the
+        dec a                   ; turbo R only (the user's decision, 2026-11-28; PC_R8MAPS, tools/mkrom.py --pcr8;
+        ret nz                  ; msx/pieces_r8.asm); the MSX2 and the MSX2+ leave them behind RoboCop (C: the
+        ld a,(cpu_r8)           ; map - 2)
+        or a
+        ret z
+        ld a,FAR24_BANK
+        ld hl,pc_mask24
+        jp fx_far
+        endif
         if MAGNETS
 x_pc_hold:                      ; (TM1) msx/frame.asm picture's call (here for the fixed code's room): on the R800 the
         ld a,(cpu_r8)           ; picture waits for map 4's magnets first, each drawn on its tick (msx/magvdp.asm
@@ -119,7 +155,11 @@ x_pc_mask:                      ; (msx/frame.asm picture, after robo_sprites) th
         add hl,de
         ld a,(hl)               ; the blob's bank (0: none in this map)
         or a
+        if (1-PC_1B)*PC_R8MAPS
+        jr z,pqm_r8
+        else
         ret z
+        endif
         call map8
         inc hl
         ld e,(hl)
@@ -129,7 +169,7 @@ x_pc_mask:                      ; (msx/frame.asm picture, after robo_sprites) th
 tpa_view:
         ld a,(spr_set)
         xor 1
-        ld (PCQ+PC_SET),a
+        ld (PCQX+PC_SET),a
         ld a,(PCR+PC_NV)        ; no piece in the view and no slot masked in the set: nothing to do
         or a
         jr nz,pqm_go
@@ -149,8 +189,8 @@ pqm_go:
 tpa_robo:
         ld a,(n_robo)           ; the enemies' rows follow his in sat_buf (msx/robosprites.asm en_emit): the
         ld iy,db_blk+DB_LEN     ; slot up high's first, then the street slot's
-        ld hl,PCQ+PCK_E+12
-        ld de,PCQ+PC_MS+16
+        ld hl,PCQX+PCK_E+12
+        ld de,PCQX+PC_MS+16
 tpb_blk1:
         call pq_blk
 tpa_blk1:
@@ -158,8 +198,8 @@ tpa_blk1:
         ld hl,db_blk+DB_LEN+DR_NROWS
         add a,(hl)
         ld iy,db_blk
-        ld hl,PCQ+PCK_E
-        ld de,PCQ+PC_MS+8
+        ld hl,PCQX+PCK_E
+        ld de,PCQX+PC_MS+8
 tpb_blk2:
         call pq_blk
 tpa_blk2:
@@ -180,7 +220,7 @@ pq_van:                         ; (b6j, VN-20; MAP2_TRUTH.md 7.7, 7.8) a passeng
         ld a,(ED_PH)            ; 5-58 of tools/msxvan.py's body, opaque from x + 29, its first tick's leftmost pixel, to x + 64) show. Each of
         cp 2                    ; the street block's rows is written from its source with the pieces' keep bytes and
         ret c                   ; the body's (pq_wrow's way) in the set being written, its slot noted in VN_MK; a slot
-        ld a,(PCQ+PC_SET)       ; noted whose row is whole again, or every one once the passenger is out, written
+        ld a,(PCQX+PC_SET)       ; noted whose row is whole again, or every one once the passenger is out, written
         add a,a                 ; back from its source with the pieces' keep bytes only (a slot noted with no row:
         ld e,a                  ; the set's picture dropped, uploaded again whole when the set is next written).
         ld d,0                  ; After pq_blk (its PC_ROW, PC_SRC, PC_N, PC_POOL, PC_BASE: the street block's); the
@@ -244,7 +284,7 @@ pvn_end:
         ld (hl),a
         dec hl
         ld (hl),a
-        ld a,(PCQ+PC_SET)       ; (DR_SETPIC + 2 set: none)
+        ld a,(PCQX+PC_SET)       ; (DR_SETPIC + 2 set: none)
         add a,a
         ld e,a
         ld d,0
@@ -349,7 +389,7 @@ pvn_w:                          ; its 16 lines from its source (pq_wrow's way: t
         ld de,(PCR+PC_BUFP)
         ld a,(PCR+PC_POOL)
         and 1
-        call pc_get
+        call PCGETX
         ld a,(PCR+PC_POOL)
         rla
         call c,pq_mir
@@ -395,12 +435,12 @@ pvs2:
         ret
 
 pq_anym:                        ; Z: no owner holds a slot masked in the set being written
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         add a,a
         add a,a
         ld e,a
         ld d,0
-        ld hl,PCQ+PC_MS+1
+        ld hl,PCQX+PC_MS+1
         add hl,de
         ld de,6
         ld a,(hl)
@@ -697,20 +737,20 @@ pq_robo:                        ; RoboCop: his rows (sat_buf on, n_robo), their 
         xor a
         ld (PCR+PC_POOL),a
         ld (PCR+PC_BASE),a
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         add a,a
         add a,a
         ld e,a
         ld d,0
-        ld hl,PCQ+PC_MS
+        ld hl,PCQX+PC_MS
         add hl,de
         ld (PCR+PC_MSP),hl
-        ld ix,PCQ+PCK_R
+        ld ix,PCQX+PCK_R
         add ix,de               ; IX -> the set's key: the composition, x (word), y
         ld hl,(anchor16)
         call pq_far
         ret z
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         ld e,a
         ld d,0                  ; (b6c: D was pq_far's, PC_XB1's high byte: a byte 256 on was read for the
         ld hl,set_comp          ; composition, the same at each picture, so a new composition at the same place
@@ -769,7 +809,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         ld (PCR+PC_POOL),a
         ld a,(iy+DR_SLOT)
         ld (PCR+PC_BASE),a
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         add a,a
         add a,a
         ld e,a
@@ -777,7 +817,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         pop hl
         add hl,de
         ld (PCR+PC_MSP),hl
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         ld e,a
         add a,a
         add a,e
@@ -793,7 +833,7 @@ pq_blk:                         ; IY -> a draw block, A = its first row in sat_b
         pop hl
         ld de,DR_SETPIC
         add hl,de
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -880,7 +920,7 @@ pq_cuts:                        ; IY -> a draw block: A = the cuts its slots hol
         pop hl
         ld de,DR_SETCUT
         add hl,de
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -1344,6 +1384,10 @@ pr1c:
         cp (hl)
         jp nz,pr1_slow
 pr1d:
+        if PC_1B
+        call p1_keys            ; (TRX1) its keep bytes made from the 1-bit strips
+        jp pr1_go
+        else
         ld hl,(PCR+PC_DX)       ; (F8a5: turned rows too, pq_fw's own way)       ; dx = 8 k + s: strip (s, k) = base s + M0 + (k + 1) x h
         ld a,l
         and 7
@@ -1408,6 +1452,7 @@ pr1_m2:
         ld bc,-16
         add hl,bc
         ex de,hl                ; DE: the FFh bytes (the left), HL: the right
+        endif
 pr1_go:
         push ix
         push hl
@@ -1850,12 +1895,12 @@ pmt_slow:
 
 pq_fw:                          ; (F8a5) pc_fuse's call (HL -> the row's pool entry, A = PC_POOL, DE -> the left
         bit 7,a                 ; column's keep bytes, IX -> the right's, C = the first line, B = the lines, PC_VA):
-        jp z,pc_fuse            ; a turned row (DR_MIR) as fast: its lines into the buffer (pc_get, 8000h kept),
+        jp z,PCFUSEX            ; a turned row (DR_MIR) as fast: its lines into the buffer (pc_get, 8000h kept),
         push de                 ; then each output column's byte from the other column's, its bits reversed
         push bc                 ; (BITREV), ANDed with its keep byte, straight to the VDP (pq_wrow's pq_mir, pq_and
         ld de,(PCR+PC_BUFP)     ; and OTIRs in one pass); IX, IY kept
         and 1
-        call pc_get
+        call PCGETX
         ld hl,(PCR+PC_VA)
         ld a,7
         call vram_ati
@@ -2138,7 +2183,7 @@ pqk_drop:
         ld a,(PCR+PC_POOL)
         or a
         jr nz,pqk_e
-        ld a,(PCQ+PC_SET)       ; RoboCop: set_comp FFh (rs_upload sends the composition again)
+        ld a,(PCQX+PC_SET)       ; RoboCop: set_comp FFh (rs_upload sends the composition again)
         ld e,a
         ld d,0
         ld hl,set_comp
@@ -2151,7 +2196,7 @@ pqk_e:
         pop hl
         ld de,DR_SETPIC
         add hl,de
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         ld e,a
         ld d,0
         add hl,de
@@ -2192,7 +2237,7 @@ pqk2:
         ex de,hl
         call pq_src
         ld a,(PCR+PC_POOL)
-        call pc_fuse
+        call PCFUSEX
         or a
         ret
 pqk_slow:
@@ -2275,7 +2320,7 @@ pq_wrow:                        ; the row PC_RP (its source: pq_src): its lines 
         ld a,(PCR+PC_POOL)
         and 1
 tpw_get:
-        call pc_get             ; (the fixed code: the pool at A000h, then FAR7 back; 8000h kept)
+        call PCGETX             ; (the fixed code: the pool at A000h, then FAR7 back; 8000h kept)
 tpw_mir:
         ld a,(PCR+PC_POOL)
         rla
@@ -2304,7 +2349,7 @@ pwr_out:                        ; to VRAM: the pattern (set 0 1F000h, set 1 1E00
         add hl,hl
         add hl,hl
         add hl,hl
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         or a
         ld a,030h
         jr z,pwo1
@@ -2400,6 +2445,12 @@ pq_and:                         ; IX -> a piece met (pq_meet): its keep bytes AN
         ret
 
 pq_strips:                      ; IX -> a piece met (PC_M0, PC_DX: dx = 8 k + s): DE -> the left column's keep bytes
+        if PC_1B
+        call p1_keys            ; (TRX1) its keep bytes made from the 1-bit strips
+        push hl
+        pop ix
+        ret
+        else
         push iy                 ; (strip (s, k) from the piece's line CUT + M0; k -2: the 16 FFh bytes before the
         call pq_main            ; blob), IX -> the right's (strip (s, k + 1); k + 1 = wb: the FFh bytes); F8a: the
         ld l,(ix+PV_IDX)        ; record and the table read in the blob's bank, then the bank s's strips lie in
@@ -2484,6 +2535,7 @@ pqs_l2:                         ; (k -2: the left the FFh bytes, the right strip
         ex de,hl
         pop iy
         ret
+        endif
 
 pq_va:                          ; PC_VA: the VRAM address (A13-A0, A16-A14 7) of the row PC_RP's pattern's line W0
         ld hl,(PCR+PC_RP)       ; in the set being written (set 0 1F000h, set 1 1E000h)
@@ -2494,7 +2546,7 @@ pq_va:                          ; PC_VA: the VRAM address (A13-A0, A16-A14 7) of
         add hl,hl
         add hl,hl
         add hl,hl
-        ld a,(PCQ+PC_SET)
+        ld a,(PCQX+PC_SET)
         or a
         ld a,030h
         jr z,pva1
@@ -2517,3 +2569,218 @@ pqa_col:                        ; DE -> a strip, HL -> the buffer's line, B line
         inc hl
         djnz pqa_col
         ret
+
+        if PC_1B
+; (TRX1) the R800's map 3 (msx/pieces_r8.asm): the 1-bit strips (tools/mkrom.py pieces_blob with onebit: a shape's
+; column j's h bytes, bit 7 its first pixel, 1 opaque, at its table's offset + j h, j 0 .. wb - 1; every s's entry
+; the same). A row's keep bytes are made at run time, for each line met: the left column's
+; ~((c(k) << 8 | c(k + 1)) << s) >> 8 and the right's ~((c(k + 1) << 8 | c(k + 2)) << s) >> 8, c(j) none outside
+; 0 .. wb - 1 (the same bytes as pieces_blob's pre-shifted strips (s, k) and (s, k + 1)). The loop runs in RAM
+; (P1_RAM: the R800 reads the cartridge slowly), beside the stubs that map FAR24 back after the fixed code's pc_get
+; and pc_fuse (which map FAR7 back).
+p1_tpl:                         ; (copied to P1_RAM by p1_init; relative jumps only)
+p1_tget:
+        db 0CDh                 ; P1_GET: call pc_get, as bytes (run from RAM only, where p1_trm maps FAR24 back:
+        dw pc_get               ;   tools/banklint.py would read a plain call from FAR24 that leaves FAR7 mapped)
+        jr p1_trm
+p1_tfuse:
+        db 0CDh                 ; P1_FUSE: call pc_fuse (the same)
+        dw pc_fuse
+p1_trm:
+        ld a,FAR24_BANK         ; (mapa's two stores, sh_a first; F kept)
+        ld (sh_a),a
+        ld (BANK_A000),a
+        ret
+p1_trun:                        ; P1_RUN: BC -> column k, DE -> column k + 1, IX -> column k + 2 (P1_ZERO outside the
+        ld a,(bc)               ; piece), each at the row's first line met; HL' -> P1_BUF (32-aligned), B' the lines
+        ld h,a
+        ld a,(de)
+        ld l,a
+p1_j1:  jr p1_s1                ; (its offset 7 - s, written by p1_keys: s doublings)
+p1_s1:  add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,h
+        cpl
+        ex af,af'
+        ld a,(de)
+        ld h,a
+        ld a,(ix+0)
+        ld l,a
+p1_j2:  jr p1_s2
+p1_s2:  add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,h
+        cpl
+        inc bc
+        inc de
+        inc ix
+        exx
+        set 4,l
+        ld (hl),a               ; (the right's keep byte at P1_BUF + 16 + i)
+        res 4,l
+        ex af,af'
+        ld (hl),a               ; (the left's at P1_BUF + i)
+        inc l
+        dec b
+        exx
+        jr nz,p1_trun
+        ret
+p1_tend:
+        if (p1_tget-p1_tpl) | (p1_tfuse-p1_tpl-5) | (p1_trun-p1_tpl-17) | (P1_RAM+p1_tend-p1_tpl > P1_END) | (P1_BUF & 31)
+        error "msx/pieces.asm p1_tpl: its stubs off msx/pieces_r8.asm's P1_GET, P1_FUSE, P1_RUN, past P1_END, or P1_BUF unaligned"
+        endif
+
+p1_init:                        ; (x_pc_init on map 3) P1_RAM's code, P1_ZERO's zero bytes
+        ld hl,p1_tpl
+        ld de,P1_RAM
+        ld bc,p1_tend-p1_tpl
+        ldir
+        ld hl,P1_ZERO
+        ld b,16
+        xor a
+p1i1:
+        ld (hl),a
+        inc hl
+        djnz p1i1
+        ret
+
+p1_keys:                        ; (pr1d, pq_strips) IX -> a piece met (PC_DX: dx = 8 k + s, PC_M0, PC_RN): DE -> the
+        push iy                 ; left column's keep bytes (P1_BUF), HL -> the right's (P1_BUF + 16), made for the
+        push ix                 ; row's PC_RN lines; the strips' bank at 8000h (IX, IY kept; A, BC spent)
+        call pq_main            ; (the blob's bank: its records and tables)
+        ld l,(ix+PV_IDX)
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,(PCR+PC_BLOB)
+        add hl,de
+        inc hl
+        push hl
+        pop iy                  ; IY -> its record
+        ld l,(iy+PB_OFF)
+        ld h,(iy+PB_OFF+1)
+        add hl,de               ; HL -> its shape's table
+        ld a,(hl)               ; (its entry's bank byte: k, the shape's place in p1_shp)
+        ld l,a
+        add a,a
+        add a,l
+        ld l,a
+        ld h,0
+        ld de,p1_shp
+        add hl,de
+        ld a,(hl)
+        ld (P1_BK),a            ; (its strips' bank: a far bank's tail, tools/mkrom.py)
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl                ; HL -> its column 0 at 8000h
+        ld e,(ix+PV_CUT)
+        ld d,0
+        add hl,de
+        ld a,(PCR+PC_M0)
+        ld e,a
+        add hl,de               ; HL -> column 0 at the row's first line met
+        ld e,(iy+PB_H)          ; DE: h
+        ld a,(iy+PB_WB)
+        ld (P1_WB),a
+        or a
+        sbc hl,de
+        or a
+        sbc hl,de
+        push hl                 ; (column -2's place)
+        ld hl,(PCR+PC_DX)       ; s = dx and 7; k + 2 = (dx + 16) / 8 (dx -15 .. 8 wb - 1)
+        ld a,l
+        and 7
+        ld c,a
+        ld a,7
+        sub c                   ; (the doublings left out: 7 - s)
+        ld (P1_RUN+p1_j1-p1_trun+1),a
+        ld (P1_RUN+p1_j2-p1_trun+1),a
+        ld bc,16
+        add hl,bc
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld a,l
+        sub 2
+        ld (P1_K),a             ; k (-2, -1: FEh, FFh, past every wb)
+        ld b,l                  ; B: k + 2
+        pop hl
+        inc b
+        jr p1k2
+p1k1:
+        add hl,de
+p1k2:
+        djnz p1k1               ; HL -> column k's place
+        ld a,(P1_K)
+        ld c,a                  ; C: j, from k
+        ld ix,P1_COL
+        ld b,3
+p1k3:
+        ld a,(P1_WB)
+        cp c
+        jr c,p1k4
+        jr z,p1k4
+        ld (ix+0),l             ; (0 <= j < wb: the column's place)
+        ld (ix+1),h
+        jr p1k5
+p1k4:
+        ld (ix+0),P1_ZERO&255   ; (outside the piece: the zero bytes)
+        ld (ix+1),P1_ZERO/256
+p1k5:
+        add hl,de
+        inc ix
+        inc ix
+        inc c
+        djnz p1k3
+        ld a,(PCR+PC_RN)
+        or a
+        jr z,p1k6
+        exx
+        push bc
+        push de
+        push hl
+        ld hl,P1_BUF
+        ld b,a
+        exx
+        ex af,af'
+        push af
+        ex af,af'
+        ld a,(P1_BK)
+        call map8               ; (the strips' bank)
+        ld bc,(P1_COL)
+        ld de,(P1_COL+2)
+        ld ix,(P1_COL+4)
+        call P1_RUN
+        ex af,af'
+        pop af
+        ex af,af'
+        exx
+        pop hl
+        pop de
+        pop bc
+        exx
+p1k6:
+        call pq_main            ; (the blob's bank at 8000h again: its records, and pq_back's 16 FFh bytes before it,
+        pop ix                  ; which the far banks holding the strips lack)
+        pop iy
+        ld de,P1_BUF
+        ld hl,P1_BUF+16
+        ret
+        endif
