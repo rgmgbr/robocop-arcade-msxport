@@ -257,6 +257,17 @@ class SplitTests(Base):
         self.assertTrue(split.run([past])[0])
         self.assertTrue(immscan.run([past])[0])
 
+    def test_a_write_at_once_in_line_199_of_a_frame_blanked_before_it_passes_immscan(self):
+        # (TRB1b: map 2's set-up on the FS-A1FX with the turbo wrote R#7 at line 199/342 with the display off since
+        # the play exit; line 199 was counted as shown whatever R#1's display bit)
+        off = tl_log(self.d, "a_tl.txt", f2=dict(off=(150, 700), extra=" R7=1@%d" % at(3, 199, 342)))
+        ok, _, text, out = immscan.run([off])
+        self.assertTrue(ok, text)
+        on = tl_log(self.d, "b_tl.txt", f2=dict(extra=" R7=1@%d" % at(3, 199, 342)))     # (the display on: a glitch)
+        self.assertFalse(immscan.run([on])[0])
+        split_line = tl_log(self.d, "c_tl.txt", f2=dict(extra=" R7=1@%d" % at(3, 199, 1000)))    # (after the split's
+        self.assertFalse(immscan.run([split_line])[0])                                          # display off: shown)
+
     def test_a_palette_write_in_a_shown_line_fails_immscan_only_with_the_display_on(self):
         shown = tl_log(self.d, "a_tl.txt", f2=dict(extra=" P3=1,1@%d" % at(3, 100, 600)))
         ok, _, text, _ = immscan.run([shown])
@@ -305,6 +316,25 @@ class SplitTests(Base):
         t = at(3, 60, 0)
         log = tl_log(self.d, "b_tl.txt", f2=dict(extra=" H@%d/4500/1/02/03 S1/c809@%d w@%d W@%d" % (t, t + 50, t + 150, t + 250)))
         self.assertFalse(gap3.run(self.lab, [log])[0])
+
+    def test_the_vbl_entry_through_the_turbos_stub_is_exempt(self):
+        # (TRB1b: with a Z80 turbo the split's routine is entered through TB_RAM's stub tbs_sp, whose read of S#1 is the
+        # VBL's entry read moved there: 20.1/26.0 us on the FS-A1FX)
+        base = write_labels(self.d, "t", main=dict(MAIN, TB_RAM=0xC86A))
+        Path(base + ".far19.labels").write_text("tb_stubs:\tequ $a282\ntbs_sp:\tequ $a282\ntbs_sw:\tequ $a291\n")
+        lab = gatelib.Labels(base)
+        stub = tl_log(self.d, "a_tl.txt", f2=dict(extra=" S1/c874@%d w@%d W@%d" % (at(3, 230, 0), at(3, 230, 420), at(3, 230, 550))))
+        ok, _, text, _ = gap3.run(lab, [stub])
+        self.assertTrue(ok, text)
+        self.assertFalse(gap3.run(self.lab, [stub])[0])                     # (a build without the stubs: under the rule)
+        t = at(3, 60, 0)                                                     # (the stub's read with an FH pending: under it)
+        fh = tl_log(self.d, "b_tl.txt", f2=dict(extra=" H@%d/4500/1/02/03 S1/c874@%d w@%d W@%d" % (t, t + 50, t + 150, t + 250)))
+        self.assertFalse(gap3.run(lab, [fh])[0])
+        past = tl_log(self.d, "c_tl.txt", f2=dict(extra=" S1/c883@%d w@%d W@%d" % (at(3, 230, 0), at(3, 230, 420), at(3, 230, 550))))
+        self.assertFalse(gap3.run(lab, [past])[0])                           # (the switch's stub: under the rule)
+        Path(base + ".far19.labels").write_text("tb_stubs:\tequ $a282\n")
+        with self.assertRaisesRegex(gatelib.GateError, "no labels file with tb_stubs and tbs_sw"):
+            gap3.run(gatelib.Labels(base), [stub])
 
     def test_gap3_needs_its_labels(self):
         base = write_labels(self.d, "y")
