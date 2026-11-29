@@ -10754,8 +10754,12 @@ Hard of 2026-11-14.
   - **New (V):** a no-key lab at the user's map 3 moment shows a lasting 27-px patch at x 8-12, lines 103-111, from
     339.77 s; also on FIX40's ROM. Lead (I): bank 42's ed_job copying a 16-line cell across the scroll ring's seam. Next
     to trace. Report: build/archive/m2/tb/tb140.md.
+- **The user after test140 (2026-11-28 ~21h40):** mapas 8 and 9 still unbearable on the MSX2 and the MSX2+; "algo que nao
+  estrague o jogo e seja possivel jogar". Two steps running:
+  - FEEL1 (BRIEF_feel1.md): ROMs with at most 2 and 1 steps a picture, for the user to feel smoothness against speed;
+  - BND1 (BRIEF_bnd1.md): the bound of each simplification on maps 6-7 by lab ROMs, as a table for the user's choice.
 - **Next:**
   - fault 2 (map 1's ED-209 over the window gunman); the right edge x 253-255 in map 7's fight; the cage at the view's
-    top edge;
+    top edge; map 3's left-edge patch (TB140);
   - the turbo R's extras: the magnets from MAG3's lead, and RoboCop behind the flights (1-bit masks by the R800);
   - more of the MSX2's speed: other animations held as the lasers (robocop2's way)?
