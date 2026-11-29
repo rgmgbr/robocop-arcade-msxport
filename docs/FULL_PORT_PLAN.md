@@ -10816,3 +10816,9 @@ Hard of 2026-11-14.
   fight: the V9958 shows the other page's x 0-2 at view x 253-255, but gn_copy cut item D's beam boxes at page x 255; gcw
   in FAR4 (+130 B) draws x 0-3 there. r9f's fight window 251/251 exact (test141 231/251). Not yet gated (SPD1, r9, the
   gate's 3 timing rows unsorted); map 3's left-edge strip not traced. FIX43b runs both (BRIEF_fix43b.md).
+- **FIX43b (V; fix43 merged with ccff896; report build/archive/m2/tb/fix43b.md):** map 3's left-edge strip: slabs leaving
+  the left edge gave their screen region a negative x, read as unsigned by the engine and checkframe; the region now
+  starts at x 0 (FAR17 +4 B). The escadas lab 158/158 exact. Gate: FIX43's 3 FAIL rows are timing partings; SPD1 17 PASS,
+  2 parted at known gates, e_x6 parts at map 6's cage record (LVD, the class named for map 7 at FIX41); 1,454 of 1,461
+  pictures: e_x1's 7 are map 1's known 2-px spot (x 128, lines 89-90, ED-209 over the window gunman, after a parting);
+  r9f 1,158/1,158 (the right edge gone); r9e one CAGE NOT DRAWN (FIX38's class). make rom and make test pass.
