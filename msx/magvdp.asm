@@ -91,7 +91,12 @@ x_mv_tick:                      ; (msx/drumvdp.asm bk_tick_d through FAR5's mg_l
 ; another (mv_scan, mv_go), the VDP fed between them (feed_step through fx_keep: the ring's columns first, then the
 ; job's next command, FAR5's lv_step). It ends when every magnet is drawn at its y, after MH_VBL VBLs, or after MH_TRY
 ; refusals (the ring first, or something over its region: lv_obst).
-MH_VBL:    equ 12
+; (MAG5, 2026-11-29) Another object's job under way holds the picture only while a live magnet's picture stands off its
+; y (mh_lag): the presses' jobs (ed_job 80-87) take 115-150 ms each on the FS-A1GT, and the hold waited them out with
+; every magnet drawn (49 holds of 629 over 50 ms on UX1a's course). MH_VBL 12 -> 30: a magnet that lags waits out a
+; press's job and the one chained after it (pm_end): at 12 the hold gave up at 190-200 ms in 10 holds, and one of them
+; showed magnet 1 drawn 48 px above its y (UX1a's course, tick 250: MAG4's dump 247).
+MH_VBL:    equ 30
 MH_TRY:    equ 64
 x_mv_hold:
         ld a,(st_map)
@@ -106,7 +111,13 @@ mh1:
         push bc
         ld a,(ed_job)
         or a
-        jr nz,mh_feed           ; (a job runs, the magnets' or another object's: the VDP fed on)
+        jr z,mh_scan
+        cp MG_JOB
+        jr z,mh_feed            ; (the magnets' job: the VDP fed on to its end)
+        call mh_lag             ; (MAG5) another object's job: the picture waits only while a drawn magnet lags
+        jr z,mh_end
+        jr mh_feed
+mh_scan:
         call mv_scan            ; (none: the magnet lagging most)
         jr z,mh_end             ; (each drawn at its y: the picture may be shown)
         call mv_go
@@ -131,6 +142,46 @@ mh_end:
 mh_out:
         pop iy
         pop ix
+        ret
+mh_lag:                         ; (MAG5) NZ when a live magnet (states 1-2) is drawn (MG_DY) at a y other than its own
+        ld ix,MGS               ; (mv_want's E: the low byte of y - 480), or not drawn with its columns (map x - 279,
+        ld b,3                  ; 48 px) meeting the view's x (cam_x, 256 px): a picture never shown without it
+mhl1:
+        ld a,(ix+MG_ST)
+        dec a
+        cp 2
+        jr nc,mhl2
+        ld a,(ix+MG_DY)
+        or a
+        jr nz,mhl_y
+        ld l,(ix+MG_X)
+        ld h,(ix+MG_X+1)
+        ld de,48-279
+        add hl,de
+        ld de,(cam_x)
+        or a
+        sbc hl,de               ; (HL: its columns' end less cam_x; in view for 1-303)
+        bit 7,h
+        jr nz,mhl2
+        ld a,h
+        or l
+        jr z,mhl2
+        ld de,-304
+        add hl,de
+        jr c,mhl2
+        or 1
+        ret
+mhl_y:
+        ld e,a
+        ld a,(ix+MG_Y)
+        sub 480 & 255
+        cp e
+        ret nz
+mhl2:
+        ld de,MG_LEN
+        add ix,de
+        djnz mhl1
+        xor a
         ret
         if (LAB == 90) | (LAB == 98) | (LAB == 83)
 mv_sdum:                        ; (UX1a2) B = the magnet (mv_scan's): its state as drawn, as mv_go leaves it at its
@@ -564,6 +615,13 @@ mv_go:                          ; B = the magnet (mv_scan's): its job, unless so
         ld a,(LVD+16)
         or a
         jr z,mvg_no
+        ld hl,(LVD+13)          ; (MAG5) a play-field object's job over the region: it waits (msx/field.asm fo_jmeet,
+        ld b,a                  ; the grenades' rule). The bands come from the map's words, so they drew a solid's new
+        ld a,(LVD+17)           ; cells before its own job did (UX1a's course, 58-62: the drum shot beside magnet 0,
+        ld e,a                  ; "object 1's redraw: 2 of 6 cells new")
+        ld a,(LVD+15)
+        call fo_jmeet
+        jr nz,mvg_no
         ld a,(MGJ+7)            ; the scroll's work first (msx/bikevdp.asm bksc_h), the picture old at once when it
         cp MG_LAG               ; lags MG_LAG px (F7t3c's pm_sch: other objects' jobs keep vm_tj young)
         ld a,(vm_tj)
