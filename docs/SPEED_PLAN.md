@@ -270,3 +270,18 @@ after).
   the new tests' cycles move the fighters' job against the VDP, so those dumps are not byte for byte main's. TB139's r9
   and r8 courses: lz1.md.
 
+
+## 13. TRB1: the Z80's turbo where the machine has one (2026-11-29; report build/archive/m2/pace/trb1.md)
+- **The user's decision** (2026-11-28): the game switches the turbo on by itself where a machine has one, as it uses the R800.
+- **Built** (FAR19 msx/cold_far.asm, at the first restart after power-on): the Panasonic FS-A1WX/WSX/FX turbo (switched I/O ID 8,
+  port 41h bit 0; map.grauw.nl, openMSX MSXMatsushita) and the OCM-PLD machines (ID 212 answers 2Bh; smart command 01h, then their
+  own ID 8: KdL's swioports.vhd), kept only when a VBL period confirms 1.25-1.75 times the turns. Only the main program runs at
+  5.37 MHz: the split's, the switch's and the effects' interrupt routines enter through stubs (TB_RAM) that set 3.58 MHz and leave
+  with the turbo; the front, the bonus rounds, the set-ups and the ending run at 3.58 MHz. Not on the R800, nor with a V9938.
+  **N held at power-on: no turbo.** Fixed code +3 bytes, FAR2 +28, FAR13 +14, FAR15 +14, FAR19 +280.
+- **Measured on the FS-A1FX** (V, SPD1's courses, turbo off -> on, steps and pictures a second): mapa 8 15.37 -> 21.42, 4.17 -> 6.05;
+  mapa 9 15.73 -> 21.95, 3.94 -> 5.55; mapa 1 19.65 -> 23.53, 8.43 -> 11.63; map 4 25.56 -> 29.79; mapa 5 18.01 -> 23.81 (x1.39 on
+  mapas 8-9; the interrupts keep 3.58 MHz). The Panasonic's VDP writes are paced by the machine (8 us in openMSX's model: too fast 0).
+- **The gate:** FS-A1FX pictures exact (map 1's time-scripted dumps aside), sprlines, split, idelay, tunes, the cheat chain PASS;
+  the same logic as N held up to known VDP gates; open: one R#7 write in a shown line at map 2's set-up (immscan), and e_n5's byte
+  against main on the Expert (trb1.md section 5).
