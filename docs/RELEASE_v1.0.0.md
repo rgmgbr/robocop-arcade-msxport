@@ -5,7 +5,7 @@ Garcia. Free of charge: no sales, paid tiers or donations. ROBOCOP © 1988 Data 
 licensed from Ocean Software Ltd.; RoboCop TM & © 1987 Orion Pictures Corporation. The port is not
 affiliated with or endorsed by them.
 
-**[PLACEHOLDER: the release's date.]**
+Released 2026-11-29.
 
 ## The files
 
@@ -13,7 +13,7 @@ affiliated with or endorsed by them.
 |---|---|---|
 | ROBOCOP_ARCADE_v1.0.0.ROM | 2,097,152 bytes (2 MiB) | 8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e |
 
-Built from **[PLACEHOLDER: the commit]** with `make rom` and its defaults (MAG=2: round
+Built from the commit tagged v1.0.0 with `make rom` and its defaults (MAG=2: round
 4's moving magnets on the turbo R) (README.md, "Building the ROM from your own arcade set").
 
 ## Requirements
