@@ -1228,6 +1228,7 @@ x_pjc:                          ; E = the set: the projectiles' colour rows at t
         jr c,pjc_v              ;   (one table: sw_hrow sets none; the ball's rows went into pattern 45), and a picture
         push de                 ;   with no projectile's row passed it by. Maps 5 and 6 too: test139's replay (the user's,
         call bb_v7              ;   map 5), the up-high slot's 14 entries (32-45) over 41-44 there for good
+        call bb_hide            ; (FIX48) then a left-out ball's rows hidden by their y
         pop de
 pjc_v:
         endif
@@ -1742,7 +1743,9 @@ bbc1:
         inc h
 bbc1a:
         push hl                 ; (FIX39; FIX39b maps 5-7) the set's patterns 41-44 the up-high slot's: the ball's rows
-                                ;   transparent, its flags left out (tools/checkframe.py draws none)
+                                ;   transparent, its flags left out (tools/checkframe.py draws none); its planes are
+                                ;   hidden by their y (FIX48: bb_hide), as a split's pass B finds the flags left out
+                                ;   and writes no colour row of its
         ld a,(up_set)
         ld hl,BB_V
         add a,l
@@ -1913,6 +1916,119 @@ bv6:
         djnz bv6
         pop af
         jp map8
+
+bb_hide:                        ; (FIX48; x_pjc's start, after bb_v7) the set's patterns BB_PAT-BB_PAT+3 the up-high
+                                ;   slot's (BB_V + up_set 0): every ball on the plane (its two rows its tier's last, in
+                                ;   dbm_sl's order, as bb_rows wrote them; the lobs too) hidden by its rows' y, hide_y
+                                ;   (display line 217, never 216): in sat_buf, for a split's table B that pass B's
+                                ;   x_sat writes from it, and in this pass's table, which x_sat wrote before x_pjc (at
+                                ;   the row's place v, a split's at SW_IA's index for v). Every plane keeps its place.
+                                ;   bb_cols' transparent rows were not enough: a split's pass B found the ball's flags
+                                ;   left out (pass A's bit 1), wrote no colour row of its, and table B showed the
+                                ;   slot's patterns in old colours (build/archive/m2/tb/fix47b.md, class A)
+        ld a,(st_map)
+        cp 8
+        ret nc                  ; (maps 5-7 only)
+        ld a,(SW_PASS)
+        or a
+        ret nz                  ; (a split's pass B: sat_buf holds them hidden)
+        ld a,(up_set)
+        ld e,a
+        ld d,0
+        ld hl,BB_V
+        add hl,de
+        ld a,(hl)
+        or a
+        ret nz
+        ld a,(n_s1)             ; tier 1's rows: n_s1 shots, n_b1 bullets (its balls the last of them), after the
+        ld hl,n_b1              ; characters' in sat_buf, from sh_place in the table's order
+        add a,(hl)
+        ld b,a
+        ld a,(n_robo)
+        ld hl,n_en
+        add a,(hl)
+        add a,b
+        ld e,a                  ; E: the row past them in sat_buf
+        ld a,(sh_place)
+        add a,b
+        ld d,a                  ; D: past them in the table's order
+        push de
+        ld c,1
+        call bh_t
+        pop de
+        ld a,(n_sh)             ; tier 2's: after tier 1's in sat_buf, from p2_place in the order (none: no ball of
+        ld hl,n_s1              ; tier 2 has its rows)
+        sub (hl)
+        ld b,a
+        ld a,(n_eb)
+        ld hl,n_b1
+        sub (hl)
+        add a,b
+        ret z
+        ld b,a
+        add a,e
+        ld e,a
+        ld a,(p2_place)
+        add a,b
+        ld d,a
+        ld c,5
+bh_t:                           ; C: the tier's flags (1, 5), D, E: past its rows (the order's, sat_buf's): each ball
+        ld hl,DBM_SP+3          ;   of the tier, from the last, its two rows hidden
+        ld b,4
+bht1:
+        ld a,(hl)
+        and 7
+        cp c
+        jr nz,bht2
+        call bh_row
+        call bh_row
+bht2:
+        dec hl
+        djnz bht1
+        ret
+bh_row:                         ; D, E: past a row (the order's, sat_buf's): both one less, that row's y hide_y (BC, HL
+        dec d                   ; kept)
+        dec e
+        push hl
+        push bc
+        ld a,e
+        add a,a
+        add a,a
+        ld l,a
+        ld h,sat_buf>>8
+        ld a,(hide_y)
+        ld (hl),a
+        ld c,d
+        ld a,(SW_MODE)
+        or a
+        jr z,bhr1
+        ld l,d                  ; (a split: its index in table A, FFh none)
+        ld h,SW_IA>>8
+        ld c,(hl)
+        ld a,c
+        inc a
+        jr z,bhr9
+bhr1:
+        ld a,(up_set)           ; this pass's attribute table (x_sat's 1EE00h, 1EA00h)
+        add a,a
+        add a,a
+        xor 02Eh
+        ld h,a
+        ld a,c
+        add a,a
+        add a,a
+        ld l,a
+        ld a,7
+        call vram_ati
+        ld a,(hide_y)
+        out (VDP_DATA),a
+bhr9:
+        pop bc
+        pop hl
+        ret
+        if (sat_buf & 255) | (SW_IA & 255)
+        error "msx/bud_far.asm bb_hide: sat_buf and SW_IA are taken as page-aligned"
+        endif
         endif
 
 pb_pat:                         ; (THUG5b) E = the set: each pair of his that cut_mask names (pb_give), its tail entry's

@@ -830,8 +830,10 @@ def main(argv: list[str]) -> int:
                                 flame=8 + fl if fl else 0, dead=0, flash=bool(e[4] & 0x80)))
             if "BU_P" in rlab and r8q.exists():
                 # (BM3d) the bombs' bursts as $2D's job drew them (msx/far27.asm bf_*): burst k's pose on the page shown
-                # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words at BU_P - 10; BF_Y:
-                # page line, tc_slot + 331), drawn as the walk's bursts are, after the robots.
+                # (BU_P's low nibble page 0's, the high page 1's) at its anchor (BF_X: page x, words; BF_Y: page line,
+                # tc_slot + 331), drawn as the walk's bursts are, after the robots. (FIX48) BF_X from the labels: it is
+                # the walk's DW_X (msx/rbjob.inc's check), so a burst begun in the walk keeps its anchor; M6_ON 1 put it
+                # at RBM_AT + 118, no longer BU_P - 10 (that read 1000h: x 5632, map 5's e_r5j t787-818)
                 # (F12c32) From the dump's .ramcd (C000h-DFFFh) when it has one, as the walk's records above: M6_ON 1 keeps
                 # BU_P at RBM_B+15 (C8F8h), out of .ram8's C000h-C0FFh (map 5's arena dumps: IndexError); both start at C000h
                 r8f = (Path(prefix + ".ramcd") if Path(prefix + ".ramcd").exists() else r8q).read_bytes()
@@ -839,9 +841,9 @@ def main(argv: list[str]) -> int:
                 for k in range(4):
                     bp = (r8f[rlab["BU_P"] - 0xC000 + k] >> (4 * shp)) & 15
                     if 2 <= bp <= 7:
-                        xa = rlab["BU_P"] - 10 - 0xC000 + 2 * k
+                        xa = rlab.get("BF_X", rlab["BU_P"] - 10) - 0xC000 + 2 * k
                         ax = int.from_bytes(r8f[xa:xa + 2], "little", signed=True)
-                        ay = rd3r[lab["tc_slot"] + 331 + k - 0xD000]
+                        ay = rd3r[rlab.get("BF_Y", lab["tc_slot"] + 331) + k - 0xD000]
                         bul.append((ax + 1536, ay + 256, bp))
                 print(f"bursts drawn (fight): {len(bul)}" + "".join(f" ({bx},{by}) pose {bp}" for bx, by, bp in bul))
         stage = msxrobot.compose(stage, np.load(rbz), rbl, WORLD_X0, 256)
