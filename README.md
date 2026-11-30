@@ -158,7 +158,7 @@ The known issues are in the release notes.
 Nothing of the original is in this repository: the tools read the arcade's data from your own copy of
 its ROM set when you build. They need Python 3; numpy and Pillow in the shared venv
 `~/.venvs/msxports` (or `VPYTHON=<a python that has them>`); MAME 0.289, which the build runs headless
-to capture the arcade's sound and some of its screens; and z80asm 1.8.
+to capture the arcade's palettes, some of its screens, its sound and its ending; and z80asm 1.8.
 
 ```sh
 make set SRC=<your robocop.zip>   # your set in MAME 0.289's layout, as arcade/robocop.zip
@@ -170,6 +170,17 @@ make test                         # the tools' unit tests
 The set is MAME's `robocop`, "Robocop (World, revision 4)". Old dumps carry the two PROMs at double
 size; `make set` takes their first halves. Release 1.0.0 is built
 with `make rom` and its defaults (MAG=2: round 4's moving magnets on the turbo R).
+
+From a fresh clone, `make rom` makes everything it reads under `build/`. MAME runs headless 15 times
+(no window, no sound, each run with a time cap) and records into `build/mame` each play round's
+palette, the title, the story, the attract's film, the bonus round, the ending, the tunes and the
+effects; the converters turn them and the set's graphics into `build/conv`, and the ROM is assembled.
+The whole build takes about 7 minutes on an Apple silicon Mac, MAME's runs under 2 of them (MAME
+0.289, measured 2026-11-30), and gives release 1.0.0's ROM byte for byte (SHA-256
+`8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e`). A later `make rom` keeps the
+captures and the later rounds' conversions (`build/mame`, `build/conv/m27`) and takes about a minute
+and a half; after a change to one of those converters, run its target (`make m27`, `make m27level
+STAGE=N`) or delete its files.
 
 ## Working with the original
 
