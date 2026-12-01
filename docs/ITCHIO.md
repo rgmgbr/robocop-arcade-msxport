@@ -4,6 +4,32 @@
 (below, "Uploads"), and paste the page's text again: its requirements, TESTED, THE DOWNLOAD and LINKS parts changed.
 The theme, the pictures and the settings stay as they were for 1.0.0.
 
+**The devlog post for 1.0.1** (plain text: paste it into itch.io's devlog editor as it is):
+
+```
+ROBOCOP 1.0.1: fixes for disk drives and the MegaFlashROM SCC+ SD
+
+Version 1.0.1 fixes two problems players reported with 1.0.0. The game itself is unchanged.
+
+- The game now starts on machines whose disk drive starts before it, such as the Sony HB-F500P or an MSX2
+  with a disk interface in a lower slot than the game (a Gradiente Expert with a DDX in slot 1, for one).
+  1.0.0 stopped at a black screen there.
+- The game now starts on a MegaFlashROM SCC+ SD flashed from its menu. The cartridge's older flash tool
+  leaves out the ROM's last 8 KB, and 1.0.0 then said it needed a 2 MB device.
+
+MegaFlashROM SCC+ SD: put the cartridge in a primary slot (not in a slot expander), copy the ROM to its SD
+card, choose it in MultiMente and reset. The older 1 MB MegaFlashROM SCC+ cannot hold the game.
+
+Thanks to the players who reported these problems.
+
+Download: ROBOCOP_ARCADE_v1.0.1.ROM (2 MB, Konami SCC MegaROM)
+SHA-256: a1276cd4634ccd0d24afa6a3b49801042c415995e9601bb692e089691cb2eae2
+Release notes: https://github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.1
+
+ROBOCOP (c) 1988 Data East Corporation; RoboCop TM & (c) 1987 Orion Pictures Corporation. An unofficial,
+free fan port. Problems or removal requests: https://github.com/rgmgbr/robocop-arcade-msxport/issues
+```
+
 The itch.io page is built by hand in the author's own itch.io account. This file holds what it needs:
 the pictures, the theme for itch.io's "Edit theme" panel, the page's text and a checklist of the
 project's settings. Nothing here is uploaded or published by the port's tools.
