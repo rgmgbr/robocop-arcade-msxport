@@ -39,12 +39,22 @@ proc rg_fresh {machine rom {script ""}} {
     set ::pause on
     after realtime 0.1 [list rg_fresh_go $machine $rom $script]
 }
+# (M1F500b) MACHINE+EXT: the extension in slot 1 and the ROM in slot 2, so that the BIOS starts the extension's ROM
+# first (Gradiente_Expert20+DDX_3.0: a disk ROM that hooks H.TIMI and looks for RAM in every slot's page 1 before
+# the game starts, the Sony HB-F500P's case)
 proc rg_fresh_go {machine rom script} {
+    set ext ""
+    regexp {^([^+]+)\+(.+)$} $machine -> machine ext
     if {[catch {machine $machine} err]} {
         set ::rg_error $err
         return
     }
-    carta insert $rom -romtype KonamiSCC
+    if {$ext ne ""} {
+        exta $ext
+        cartb insert $rom -romtype KonamiSCC
+    } else {
+        carta insert $rom -romtype KonamiSCC
+    }
     set ::throttle off
     uplevel #0 $script
     set ::pause off
