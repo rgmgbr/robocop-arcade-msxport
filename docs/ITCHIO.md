@@ -1,4 +1,8 @@
-# ROBOCOP 1.0.0 on itch.io: the page, its theme and its settings
+# ROBOCOP on itch.io: the page, its theme and its settings (release 1.0.1)
+
+**For release 1.0.1 (2026-12-01):** on the page, replace the upload with ROBOCOP_ARCADE_v1.0.1.ROM
+(below, "Uploads"), and paste the page's text again: its requirements, TESTED, THE DOWNLOAD and LINKS parts changed.
+The theme, the pictures and the settings stay as they were for 1.0.0.
 
 The itch.io page is built by hand in the author's own itch.io account. This file holds what it needs:
 the pictures, the theme for itch.io's "Edit theme" panel, the page's text and a checklist of the
@@ -106,6 +110,8 @@ The headings are short and in capitals, for Press Start 2P.
 <li>An <strong>MSX2 with 128 KiB of VRAM</strong> (V9938), an <strong>MSX2+</strong> (V9958) or an <strong>MSX turbo R</strong>.</li>
 <li>A device that runs a <strong>Konami SCC MegaROM</strong> (the Konami5 mapper) of <strong>2 MiB</strong>; its SCC plays the music and the effects with the PSG. On a device that holds less, the game says so at power-on and stops. No original cartridge is that large: a flash or multi-ROM cartridge with the Konami SCC mapper and 2 MiB, an FPGA MSX that offers it, or an emulator (openMSX: -romtype KonamiSCC).</li>
 <li><strong>MSX Pico+:</strong> the mapper is "ROM_KON5" (Konami SCC). The ROM carries that tag at 4010h, so the Pico+'s firmware picks the mapper by itself.</li>
+<li><strong>MegaFlashROM SCC+ SD</strong> (Manuel Pazos): in a primary slot, not in a slot expander. Copy the ROM to its SD card and flash it from its menu (MultiMente: 2, then RETURN on the file), or at the DOS prompt with OPFXSD (<code>OPFXSD ROBOCOP.ROM</code>; the mapper is Konami SCC, <code>/K5</code> forces it), then reset. The older MegaFlashROM SCC+ (1 MiB) and MegaFlashROM SCC (512 KiB) cannot hold the game.</li>
+<li>A disk drive or a disk interface may sit in any other slot, a lower one included (since 1.0.1).</li>
 </ul>
 
 <h2>CONTROLS</h2>
@@ -129,12 +135,13 @@ The headings are short and in capitals, for Press Start 2P.
 
 <h2>TESTED</h2>
 <ul>
-<li>In emulation: openMSX 22.0, on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the Sony HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT (turbo R), and C-BIOS 0.31's MSX2 and MSX2+ machines. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp, set robocop, "Robocop (World, revision 4)").</li>
+<li>In emulation: openMSX 22.0, on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the Sony HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT (turbo R), and C-BIOS 0.31's MSX2 and MSX2+ machines. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp, set robocop, "Robocop (World, revision 4)"). Since 1.0.1, also machines whose disk drive starts before the game: the Sony HB-F500P (the ROM in slot 1 and in slot 2), the Gradiente Expert 2.0 with a DDX 3.0 disk interface in slot 1 and the ROM in slot 2 (and the reverse), and the Expert with a slot expander holding both; and a MegaFlashROM SCC+ SD (openMSX's emulation, with its firmware) flashed by its own OPFXSD 1.18.</li>
 <li>On real hardware, by the author: an SX-2 (an FPGA MSX2+ with KdL's OCM-PLD firmware) with the MSX Pico+ cartridge in slot 1, the PicoVerse 2350 cartridge, and an MSX2 Hotbit (V9938).</li>
 </ul>
 
 <h2>THE DOWNLOAD</h2>
-<p>ROBOCOP_ARCADE_v1.0.0.ROM: 2,097,152 bytes (2 MiB), a Konami SCC MegaROM image.<br>SHA-256: 8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e</p>
+<p>ROBOCOP_ARCADE_v1.0.1.ROM: 2,097,152 bytes (2 MiB), a Konami SCC MegaROM image.<br>SHA-256: a1276cd4634ccd0d24afa6a3b49801042c415995e9601bb692e089691cb2eae2</p>
+<p>New in 1.0.1: the game starts on machines whose disk drive starts before it (the Sony HB-F500P, or a disk interface in a lower slot than the game), where 1.0.0 stopped at a black screen; and on a MegaFlashROM SCC+ SD flashed from its menu, whose older flash tool leaves out the ROM's last 8 KiB (1.0.0 then said it needed a 2 MB device).</p>
 
 <h2>CREDITS</h2>
 <ul>
@@ -156,7 +163,7 @@ The headings are short and in capitals, for Press Start 2P.
 <h2>LINKS</h2>
 <ul>
 <li>The source code and the documentation: <a href="https://github.com/rgmgbr/robocop-arcade-msxport">github.com/rgmgbr/robocop-arcade-msxport</a></li>
-<li>Release 1.0.0, its notes and the ROM: <a href="https://github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.0">github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.0</a></li>
+<li>Release 1.0.1, its notes and the ROM: <a href="https://github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.1">github.com/rgmgbr/robocop-arcade-msxport/releases/tag/v1.0.1</a></li>
 </ul>
 ```
 
@@ -173,9 +180,9 @@ The project's edit page ("Edit game"), field by field.
 | Kind of project | Downloadable (only files to download) |
 | Release status | Released |
 | Pricing | No payments (no price, no donations) |
-| Uploads | ROBOCOP_ARCADE_v1.0.0.ROM only: build/msx's copy or the GitHub release's, 2,097,152 bytes, SHA-256 8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e (checked 2026-11-29 on build/msx's copy). Not the cheat ROM beside it in build/msx: the release ships the game's ROM only |
+| Uploads | ROBOCOP_ARCADE_v1.0.1.ROM only (it replaces 1.0.0's): build/msx's copy or the GitHub release's, 2,097,152 bytes, SHA-256 a1276cd4634ccd0d24afa6a3b49801042c415995e9601bb692e089691cb2eae2 (check it on the copy you upload). Not the test ROMs beside it in build/msx: the release ships the game's ROM only |
 | The upload's platforms | None ticked: a ROM image for MSX machines and emulators, not an executable |
-| The upload's display name | ROBOCOP_ARCADE_v1.0.0.ROM (MSX2/MSX2+/turbo R, 2 MiB Konami SCC MegaROM) |
+| The upload's display name | ROBOCOP_ARCADE_v1.0.1.ROM (MSX2/MSX2+/turbo R, 2 MiB Konami SCC MegaROM) |
 | The upload's note | The SHA-256 above, if the upload offers a note; the description's THE DOWNLOAD section carries it in any case |
 | Description | Section 3's HTML |
 | Genre | Action |

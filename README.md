@@ -3,11 +3,12 @@
 An unofficial, non-commercial fan port of Data East's 1988 arcade game ROBOCOP to the MSX2, MSX2+ and
 MSX turbo R, by Rodrigo G. M. Garcia.
 
-**Release 1.0.0: the whole game.** The arcade's nine rounds in its order (seven maps and the shooting
+**Release 1.0.1: the whole game.** The arcade's nine rounds in its order (seven maps and the shooting
 bonus round twice) and its ending, on one 2 MiB Konami SCC MegaROM. The port keeps the arcade's logic
 and graphics as far as the MSX allows; the differences are listed below. The MSX2 (V9938) is the
 baseline; the MSX2+'s V9958, the turbo R's R800 and the Z80 turbo of some MSX2+ machines are used when
-the game finds them. Release notes: [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0.md).
+the game finds them. Release notes: [docs/RELEASE_v1.0.1.md](docs/RELEASE_v1.0.1.md) (1.0.1: the game
+starts on machines whose disk drive starts before it, and on a MegaFlashROM SCC+ SD flashed from its menu) and [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0.md).
 
 - Arcade reverse engineering: REA (Ghidra) for the code, MAME for the original's picture, sound and run
   time.
@@ -42,6 +43,11 @@ registers and colours) at twice the MSX's 256 x 212 pixels. Round 4 runs on a Pa
   `-romtype KonamiSCC`).
   - **MSX Pico+:** the mapper is "ROM_KON5" (Konami SCC). The ROM carries that tag at 4010h, so the
     Pico+'s firmware picks the mapper by itself.
+  - **MegaFlashROM SCC+ SD** (Manuel Pazos): in a primary slot, not in a slot expander. Copy the ROM to its
+    SD card and flash it from its menu (MultiMente: 2, then RETURN on the file), or at the DOS prompt with
+    OPFXSD (`OPFXSD ROBOCOP.ROM`; the mapper is Konami SCC, `/K5` forces it), then reset. The older
+    MegaFlashROM SCC+ (1 MiB) and MegaFlashROM SCC (512 KiB) cannot hold the game.
+- A disk drive or a disk interface may sit in any other slot, a lower one included (since 1.0.1).
 - On a turbo R, round 4's magnets move on their chains as in the arcade (the R800 only; the round shows
   fewer pictures a second there while they move).
 
@@ -75,7 +81,11 @@ slots and the image) as an HTML page, and headless Chrome turns the page into th
 
 - **In emulation:** openMSX 22.0, on freshly powered machines: the Gradiente Expert 2.0 (MSX2, V9938), the Sony
   HB-F1XDJ (MSX2+), the Panasonic FS-A1FX (MSX2+, with its Z80 turbo), the Panasonic FS-A1GT (turbo R), and C-BIOS
-  0.31's MSX2 and MSX2+ machines. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp,
+  0.31's MSX2 and MSX2+ machines. Since 1.0.1, also machines whose disk drive starts before the game: the Sony
+  HB-F500P (the ROM in slot 1 and in slot 2), the Gradiente Expert 2.0 with a DDX 3.0 disk interface in slot 1 and
+  the ROM in slot 2 (and the reverse), and the Expert with a slot expander holding both; and a MegaFlashROM SCC+ SD (openMSX's emulation, with its
+  firmware) flashed by its own OPFXSD 1.18, on the Expert (with a DDX 3.0 in slot 1 and the cartridge in slot 2, and
+  with the cartridge in slot 1), the FS-A1GT and the FS-A1FX. The arcade's reference for every comparison: MAME 0.289 (driver dataeast/dec0.cpp,
   set robocop, "Robocop (World, revision 4)").
 - **On real hardware, by the author:** an SX-2 (an FPGA MSX2+ with KdL's OCM-PLD firmware) with the MSX Pico+
   cartridge in slot 1, the PicoVerse 2350 cartridge, and an MSX2 Hotbit (V9938).
@@ -168,7 +178,7 @@ make test                         # the tools' unit tests
 ```
 
 The set is MAME's `robocop`, "Robocop (World, revision 4)". Old dumps carry the two PROMs at double
-size; `make set` takes their first halves. Release 1.0.0 is built
+size; `make set` takes their first halves. Releases 1.0.0 and 1.0.1 are built
 with `make rom` and its defaults (MAG=2: round 4's moving magnets on the turbo R).
 
 From a fresh clone, `make rom` makes everything it reads under `build/`. MAME runs headless 15 times
@@ -176,8 +186,8 @@ From a fresh clone, `make rom` makes everything it reads under `build/`. MAME ru
 palette, the title, the story, the attract's film, the bonus round, the ending, the tunes and the
 effects; the converters turn them and the set's graphics into `build/conv`, and the ROM is assembled.
 The whole build takes about 7 minutes on an Apple silicon Mac, MAME's runs under 2 of them (MAME
-0.289, measured 2026-11-30), and gives release 1.0.0's ROM byte for byte (SHA-256
-`8057d04d4c4d1828a5c31611232236cb20ace2644b58f2e24e4a40393672b04e`). A later `make rom` keeps the
+0.289, measured 2026-11-30). From the commit tagged v1.0.1 it gives release 1.0.1's ROM byte for byte (SHA-256
+`a1276cd4634ccd0d24afa6a3b49801042c415995e9601bb692e089691cb2eae2`). A later `make rom` keeps the
 captures and the later rounds' conversions (`build/mame`, `build/conv/m27`) and takes about a minute
 and a half; after a change to one of those converters, run its target (`make m27`, `make m27level
 STAGE=N`) or delete its files.
@@ -229,6 +239,7 @@ the order the game plays them in: round 4 is map 4, round 5 map 3, rounds 7 to 9
 
 ## Documentation
 
+- [docs/RELEASE_v1.0.1.md](docs/RELEASE_v1.0.1.md): release 1.0.1's notes.
 - [docs/RELEASE_v1.0.0.md](docs/RELEASE_v1.0.0.md): release 1.0.0's notes.
 - [docs/PORT_PLAN.md](docs/PORT_PLAN.md): the port's approach, milestones and the game's flow.
 - [docs/FULL_PORT_PLAN.md](docs/FULL_PORT_PLAN.md): the whole game (maps 2-7, the bonus rounds, the
